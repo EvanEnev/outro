@@ -1,19 +1,59 @@
+<div align="center">
+
+<img src="build/icon.svg" alt="" width="140">
+
 # Outro
 
-[Русская версия](README.ru.md)
+Browse movies, series and anime,<br>and watch them in the player you already use.
 
-A desktop app for browsing movies, series and anime and watching them in the player you already use. Built with Electron, React and TypeScript.
+<b>English</b> · <a href="README.ru.md">Русский</a>
+
+[![release](https://img.shields.io/github/v/release/EvanEnev/outro?include_prereleases&label=release&style=flat-square&labelColor=1c1c1f&color=facc15)](https://github.com/EvanEnev/outro/releases)
+[![platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-facc15?style=flat-square&labelColor=1c1c1f&color=facc15)](https://github.com/EvanEnev/outro/releases)
+[![license](https://img.shields.io/github/license/EvanEnev/outro?label=license&style=flat-square&labelColor=1c1c1f&color=facc15)](LICENSE)
+
+<img src="docs/en/series.webp" alt="Series page with the Continue button" width="100%">
+
+</div>
 
 ## Features
 
-- Movies, series and anime from TMDB, with cast, crew, seasons and episodes, in English and Russian
-- Anime charts from MyAnimeList and Shikimori, with year and season filters
-- "What to watch": five questions, swipe cards and themed collections that end with three options for tonight
-- Favorites, watch history, new episodes and resuming where you stopped
-- Two-way sync with Shikimori; import from and export to Letterboxd
-- Playback of torrents through your own [TorrServer](https://github.com/YouROK/TorrServer) and torrent search through your own Jackett, JacRed or Prowlarr
+- **One catalog.** Movies, series and anime from TMDB with cast, crew, seasons and episodes, in English and Russian.
+- **Your player.** The app finds the players you have, remembers where you stopped and starts the next episode.
+- **What to watch.** Five questions, swipe cards and themed collections that end with three options for tonight.
+- **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
+- **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
+- **Sync.** Two-way with Shikimori; import from and export to Letterboxd.
+- **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr.
 
-The app hosts no content and ships with no tracker or indexer addresses. You choose the servers, and you are responsible for having the right to watch what you open.
+<table>
+<tr><td width="50%"><img src="docs/en/home.webp" alt="Home page" width="100%"><br><p align="center">Continue where you stopped</p></td><td width="50%"><img src="docs/en/episodes.webp" alt="Episodes" width="100%"><br><p align="center">Episodes and progress</p></td></tr>
+<tr><td width="50%"><img src="docs/en/anime.webp" alt="Anime charts" width="100%"><br><p align="center">Anime charts by season and year</p></td><td width="50%"><img src="docs/en/cards.webp" alt="Cards for choosing what to watch" width="100%"><br><p align="center">Cards for choosing something tonight</p></td></tr>
+</table>
+
+> [!NOTE]
+> The app hosts no content and ships with no tracker or indexer addresses. You choose the servers, and you are responsible for having the right to watch what you open.
+
+## Download
+
+Get the latest version on the [releases page](https://github.com/EvanEnev/outro/releases).
+
+| System  | File                                                                            |
+| ------- | ------------------------------------------------------------------------------- |
+| Windows | `outro-…-setup.exe`                                                             |
+| macOS   | `outro-…-arm64.dmg` for Apple Silicon, `outro-…-x64.dmg` for Intel              |
+| Linux   | `outro-….AppImage` for any distribution, `outro_…_amd64.deb` for Debian, Ubuntu |
+
+The app is in beta and has been tested on Linux only. The installers are not signed, so on first launch:
+
+- **Windows:** More info → Run anyway
+- **macOS:** System Settings → Privacy & Security → Open Anyway
+
+## Getting started
+
+1. Install any player from the [list below](#players), if you do not have one yet.
+2. Open a movie or an episode, press the play button and choose your own file or link.
+3. For torrents, set the address of your [TorrServer](https://github.com/YouROK/TorrServer) in the settings. To search for them from the app, add your Jackett, JacRed or Prowlarr.
 
 ## Players
 
@@ -25,7 +65,18 @@ The app hosts no content and ships with no tracker or indexer addresses. You cho
 
 Any other player can be selected as a file in the settings.
 
-## Running from source
+## Known limitations
+
+- On macOS the app does not update itself.
+- The next episode starts automatically only while the page of that series is open.
+- On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
+- The proxy setting does not support proxies with a password.
+- The Shikimori token is stored in a file only the owner can read, but it is not encrypted.
+- When a season is split into parts on Shikimori, the second part is picked up only after its page has been opened.
+
+## Development
+
+### Running from source
 
 You need Node.js 22.18 or newer and [pnpm](https://pnpm.io).
 
@@ -45,7 +96,7 @@ Fill in `.env` before starting:
 
 These values are compiled into the build, so anyone who has your installer can extract them.
 
-## Building
+### Building
 
 ```bash
 pnpm build:linux
@@ -54,6 +105,17 @@ pnpm build:mac
 ```
 
 Installers are written to `dist`.
+
+### Checks
+
+```bash
+pnpm test
+pnpm typecheck
+pnpm lint
+```
+
+<details>
+<summary><b>Releasing with GitHub Actions</b></summary>
 
 To build for every system with GitHub Actions, add the three variables from `.env` as repository secrets (Settings → Secrets and variables → Actions). Then push your commits and start a release with one of these commands. They need the [GitHub CLI](https://cli.github.com); the same choice is on the Actions tab, in the Release workflow.
 
@@ -67,23 +129,7 @@ To build for every system with GitHub Actions, add the three variables from `.en
 
 GitHub builds the latest pushed commit of the main branch, counts the version from the last tag, creates the new tag and publishes the release right away. The first release is 1.0.0.
 
-## Checks
-
-```bash
-pnpm test
-pnpm typecheck
-pnpm lint
-```
-
-## Known limitations
-
-- The app has been tested on Linux only. Windows and macOS builds are untested.
-- The installers are not signed, so Windows and macOS warn about them on first launch. On macOS the app does not update itself.
-- The next episode starts automatically only while the page of that series is open.
-- On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
-- The proxy setting does not support proxies with a password.
-- The Shikimori token is stored in a file only the owner can read, but it is not encrypted.
-- When a season is split into parts on Shikimori, the second part is picked up only after its page has been opened.
+</details>
 
 ## Data sources
 
