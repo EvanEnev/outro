@@ -2,7 +2,7 @@ import { useQueries } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { getNewEpisode } from '@renderer/api/details'
 import type { CardItem } from '@renderer/components/home/Top'
-import { entryKey, isFinished } from '@renderer/lib/watch'
+import { entryKey, isWatched } from '@renderer/lib/watch'
 import { useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 
@@ -28,7 +28,7 @@ export function useNewEpisodes(): CardItem[] {
     .flatMap((item, i) => {
       const fresh = results[i].data
       const entry = fresh && history[entryKey(item, fresh.episode)]
-      return fresh && !(entry && isFinished(entry)) ? [{ item, ...fresh }] : []
+      return fresh && !(entry && isWatched(entry)) ? [{ item, ...fresh }] : []
     })
     .sort((a, b) => b.date.localeCompare(a.date))
     .map(({ item, episode, date }) => ({

@@ -37,7 +37,7 @@ import {
   absoluteNumber,
   cardKey,
   entryKey,
-  isFinished,
+  isWatched,
   type EpisodeRef,
   type Season
 } from '@renderer/lib/watch'
@@ -181,7 +181,7 @@ function EpisodeRow({
       onClick={onClick}
     >
       <span className="text-foreground text-sm">{size(file.length)}</span>
-      {entry && isFinished(entry) ? (
+      {entry && isWatched(entry) ? (
         <span className="flex items-center gap-1">
           <IconCheck className="size-4 text-yellow-400" />
           {t('details.watched')}
