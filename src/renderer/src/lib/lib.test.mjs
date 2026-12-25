@@ -42,7 +42,8 @@ import {
   matchEpisode,
   plainStreamUrl,
   searchTitles,
-  serverAddress
+  serverAddress,
+  torrentOf
 } from './torrents.ts'
 import {
   filterReleases,
@@ -906,4 +907,10 @@ test('своя оценка не затирает чужую на Shikimori', ()
   assert.equal(scoreToSend(9, 8, 8, false), 9)
   assert.equal(scoreToSend(undefined, 8, 8, true), 0)
   assert.equal(scoreToSend(undefined, 7, undefined, true), undefined)
+})
+
+test('раздача из ссылки TorrServer', () => {
+  const hash = 'a'.repeat(40)
+  assert.equal(torrentOf(`http://x:5665/stream/a.mkv?link=${hash}&index=1&play`), hash)
+  assert.equal(torrentOf('/home/a.mkv'), undefined)
 })

@@ -9,6 +9,10 @@ export interface Torrent {
   name?: string
   torrent_size?: number
   file_stats?: TorrFile[]
+  download_speed?: number
+  connected_seeders?: number
+  preloaded_bytes?: number
+  preload_size?: number
 }
 
 const VIDEO = new RegExp(`\\.(${VIDEO_EXTENSIONS.join('|')})$`, 'i')
@@ -85,10 +89,13 @@ export const addTorrent = (link: string, item: CardItem): Promise<{ hash: string
 
 export const removeTorrent = (hash: string): Promise<string> => request({ action: 'rem', hash })
 
+export const getTorrent = async (hash: string): Promise<Torrent> =>
+  JSON.parse(await request({ action: 'get', hash }))
+
 export async function getFiles(hash: string): Promise<TorrFile[]> {
   for (let i = 0; i < 60; i++) {
-    const torrent: Torrent = JSON.parse(await request({ action: 'get', hash }))
-    if (torrent.file_stats?.length) return torrent.file_stats.filter((f) => VIDEO.test(f.path))
+    const { file_stats: files } = await getTorrent(hash)
+    if (files?.length) return files.filter((f) => VIDEO.test(f.path))
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
   throw new Error('TorrServer: раздача не отдала список файлов')

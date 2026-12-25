@@ -13,6 +13,9 @@ export function serverAddress(text: string): string | undefined {
 
 export const fileName = (path: string): string => path.split('/').pop() ?? path
 
+export const torrentOf = (source: string): string | undefined =>
+  /\/stream\/.*[?&]link=([\da-f]{40})/i.exec(source)?.[1]
+
 export const isTorrentLink = (link: string): boolean =>
   /^magnet:/i.test(link) || /^https?:[^?]+\.torrent(\?|$)/i.test(link)
 

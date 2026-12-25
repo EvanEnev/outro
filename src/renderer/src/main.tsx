@@ -5,8 +5,8 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSettings } from './store/settings'
-import { setProgress } from './store/library'
 import { syncShikimori } from './store/shikimoriSync'
+import { followPlayer } from './store/watching'
 import i18n from './i18n'
 
 const queryClient = new QueryClient({
@@ -23,8 +23,8 @@ async function bootstrap(): Promise<void> {
   })
 
   window.api.config.onChange((c) => useSettings.setState(c))
-  window.api.player.onProgress(setProgress)
   syncShikimori(queryClient)
+  followPlayer(queryClient)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

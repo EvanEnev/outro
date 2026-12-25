@@ -69,7 +69,6 @@ Any other player can be selected as a file in the settings.
 ## Known limitations
 
 - On macOS the app does not update itself.
-- The next episode starts automatically only while the page of that series is open.
 - Ratings are only sent: they are not loaded from Shikimori or Letterboxd.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
 - SOCKS proxies with a password are not supported; http and https ones are.

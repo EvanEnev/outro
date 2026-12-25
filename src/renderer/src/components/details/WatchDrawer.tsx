@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { getFiles, listTorrents, removeTorrent, type Torrent } from '@renderer/api/torrserver'
 import Releases, { FilterSelect } from '@renderer/components/details/Releases'
 import SourceRow from '@renderer/components/details/SourceRow'
+import TorrentStatus from '@renderer/components/details/TorrentStatus'
 import PlayerLog from '@renderer/components/global/PlayerLog'
 import { CardItem } from '@renderer/components/home/Top'
 import { Button } from '@renderer/components/ui/button'
@@ -29,7 +30,6 @@ import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-gro
 import { useEpisodes } from '@renderer/hooks/useEpisodes'
 import { useSize } from '@renderer/hooks/useSize'
 import { useTags } from '@renderer/hooks/useTags'
-import { titleOf, type Picking } from '@renderer/hooks/useWatch'
 import { parseTitle, qualityName, type Filter } from '@renderer/lib/releases'
 import { episodesIn, fileName, matchEpisode, type TorrFile } from '@renderer/lib/torrents'
 import {
@@ -41,6 +41,7 @@ import {
 } from '@renderer/lib/watch'
 import { forgetTorrent, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
+import { titleOf, type Picking } from '@renderer/store/watching'
 
 function TorrentRow({
   torrent,
@@ -214,7 +215,14 @@ function Files({
   const [chosenSeason, setSeason] = useState<number | null>()
 
   if (isError) return <p className="text-destructive">{t('player.torrserver')}</p>
-  if (!data) return <p className="text-muted-foreground">{t('torrserver.waiting')}</p>
+  if (!data) {
+    return (
+      <>
+        <p className="text-muted-foreground">{t('torrserver.waiting')}</p>
+        <TorrentStatus hash={hash} />
+      </>
+    )
+  }
   if (!data.length) return <p className="text-muted-foreground">{t('torrserver.no-video')}</p>
 
   const wanted = episode && matchEpisode(data, episode, absoluteNumber(seasons, episode))

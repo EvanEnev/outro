@@ -10,6 +10,7 @@ import Facts from '@renderer/components/details/Facts'
 import Parts from '@renderer/components/details/Parts'
 import Rating from '@renderer/components/details/Rating'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
+import TorrentStatus from '@renderer/components/details/TorrentStatus'
 import WatchDrawer from '@renderer/components/details/WatchDrawer'
 import Top, { CardItem } from '@renderer/components/home/Top'
 import FadeImage from '@renderer/components/global/FadeImage'
@@ -118,10 +119,8 @@ function Title({
     poster: data.poster,
     anime: data.japanese !== null
   }
-  const { opening, picking, setPicking, watch, open, openTorrent, openFile, openLink } = useWatch(
-    item,
-    data.seasons
-  )
+  const { opening, loading, picking, setPicking, watch, ...sources } = useWatch(item, data.seasons)
+  const { open, openTorrent, openFile, openLink } = sources
   const titles = useSearchTitles(data, type, picking?.episode?.season, picking !== null)
 
   const below = useRef<HTMLDivElement>(null)
@@ -270,6 +269,7 @@ function Title({
             />
           ) : null}
         </div>
+        {loading ? <TorrentStatus hash={loading} /> : null}
         {p < 0.2 ? (
           <Button
             variant="ghost"

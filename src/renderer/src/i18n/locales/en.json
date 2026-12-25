@@ -77,7 +77,9 @@
     "torrserver-replace": "Replace with {{address}}",
     "login": "Login",
     "password": "Password",
-    "sources": "Movies and series come from TMDB, MyAnimeList tops from Shikimori. The <a>Fribb/anime-lists</a> table, licensed under ODbL, helps match anime with TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB."
+    "sources": "Movies and series come from TMDB, MyAnimeList tops from Shikimori. The <a>Fribb/anime-lists</a> table, licensed under ODbL, helps match anime with TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "autoNext": "Play the next episode",
+    "autoNext-hint": "When an episode ends, the next one opens by itself. It starts loading in advance, during the last minutes."
   },
   "details": {
     "watch": "Watch",
@@ -212,7 +214,9 @@
     "no-video": "This torrent has no video",
     "source": "Where to look for a torrent",
     "remove": "Remove from the server",
-    "remove-confirm": "Remove?"
+    "remove-confirm": "Remove?",
+    "seeders": "seeders: {{seeders}}",
+    "loaded": "{{percent}}% loaded"
   },
   "parser": {
     "title": "Find a torrent",

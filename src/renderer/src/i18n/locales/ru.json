@@ -77,7 +77,9 @@
     "torrserver-replace": "Заменить на {{address}}",
     "login": "Логин",
     "password": "Пароль",
-    "sources": "Фильмы и сериалы — из TMDB, топы MyAnimeList — с Shikimori. Находить в TMDB нужное аниме помогает таблица <a>Fribb/anime-lists</a>, лицензия ODbL. Приложение использует API TMDB, но не одобрено и не сертифицировано TMDB."
+    "sources": "Фильмы и сериалы — из TMDB, топы MyAnimeList — с Shikimori. Находить в TMDB нужное аниме помогает таблица <a>Fribb/anime-lists</a>, лицензия ODbL. Приложение использует API TMDB, но не одобрено и не сертифицировано TMDB.",
+    "autoNext": "Включать следующую серию",
+    "autoNext-hint": "Когда серия закончится, следующая откроется сама. Она начнёт загружаться заранее, на последних минутах."
   },
   "details": {
     "watch": "Смотреть",
@@ -216,7 +218,9 @@
     "no-video": "В этой раздаче нет видео",
     "source": "Где искать раздачу",
     "remove": "Удалить с сервера",
-    "remove-confirm": "Удалить?"
+    "remove-confirm": "Удалить?",
+    "seeders": "раздают: {{seeders}}",
+    "loaded": "загружено {{percent}}%"
   },
   "parser": {
     "title": "Найти раздачу",

@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import PlayerLog from '@renderer/components/global/PlayerLog'
 import SettingLabel from '@renderer/components/settings/SettingLabel'
 import { Button } from '@renderer/components/ui/button'
-import { Field, FieldDescription } from '@renderer/components/ui/field'
+import { Checkbox } from '@renderer/components/ui/checkbox'
+import { Field, FieldContent, FieldDescription } from '@renderer/components/ui/field'
 import {
   Select,
   SelectContent,
@@ -13,6 +14,26 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import { updateSettings, useSettings } from '@renderer/store/settings'
+
+function AutoNext(): React.JSX.Element {
+  const { t } = useTranslation()
+  const checked = useSettings((s) => s.autoNext)
+  return (
+    <Field orientation="horizontal">
+      <Checkbox
+        id="autoNext"
+        checked={checked}
+        onCheckedChange={(next) => updateSettings({ autoNext: next })}
+      />
+      <FieldContent>
+        <SettingLabel field="autoNext" htmlFor="autoNext">
+          {t('settings.autoNext')}
+        </SettingLabel>
+        <FieldDescription>{t('settings.autoNext-hint')}</FieldDescription>
+      </FieldContent>
+    </Field>
+  )
+}
 
 export default function Player(): React.JSX.Element {
   const { t } = useTranslation()
@@ -64,6 +85,7 @@ export default function Player(): React.JSX.Element {
         </div>
         <FieldDescription>{t('settings.player-hint')}</FieldDescription>
       </Field>
+      <AutoNext />
       <PlayerLog />
     </>
   )

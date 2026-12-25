@@ -5,6 +5,7 @@ export const configSchema = z.object({
   language: z.enum(['ru-RU', 'en-US']).catch('en-US'),
   contentLanguage: z.enum(AvailableLanguages).catch('en-US'),
   playerPath: z.string().catch(''),
+  autoNext: z.boolean().catch(true),
   torrServer: z.url({ protocol: /^https?$/ }).catch('http://127.0.0.1:8090'),
   torrServerLogin: z.string().catch(''),
   torrServerPassword: z.string().catch(''),

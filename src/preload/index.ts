@@ -44,10 +44,8 @@ export const api = {
         cb(key, position, duration)
       )
     },
-    onEnded: (cb: (key: string) => void): (() => void) => {
-      const handler = (_e: unknown, key: string): void => cb(key)
-      ipcRenderer.on('player:ended', handler)
-      return () => ipcRenderer.removeListener('player:ended', handler)
+    onEnded: (cb: (key: string) => void): void => {
+      ipcRenderer.on('player:ended', (_e, key) => cb(key))
     }
   }
 }
