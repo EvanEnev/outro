@@ -22,7 +22,9 @@
   "search": {
     "placeholder": "Search",
     "results": "Results for “{{q}}”",
-    "empty": "Nothing found for “{{q}}”"
+    "empty": "Nothing found for “{{q}}”",
+    "people": "People",
+    "studios": "Studios"
   },
   "settings": {
     "title": "Settings",
