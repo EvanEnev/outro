@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from 'child_process'
 import { appendFileSync, closeSync, openSync, rmSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
 import { setTimeout as sleep } from 'timers/promises'
-import type { PlayRequest, PlayResult } from '../../shared/player'
+import type { PlayRequest, PlayResult, Tracks } from '../../shared/player'
 import { getConfig } from './config'
 import { listPlayers, prepare, type Launch, type Status } from './players'
 
@@ -43,12 +43,14 @@ export function stopPlayer(): void {
   dropSocket(socket)
 }
 
+type OnProgress = (position: number, duration: number, tracks?: Tracks) => void
+
 async function follow(
   child: ChildProcess,
   read: NonNullable<Launch['read']>,
   start: number,
   onOpen: () => void,
-  onProgress: (position: number, duration: number) => void
+  onProgress: OnProgress
 ): Promise<boolean> {
   let last: Status | undefined
   let reported: Status | undefined
@@ -70,7 +72,7 @@ async function follow(
     if (last && last !== reported) {
       if (!status || Math.abs(last.position - (reported?.position ?? 0)) >= 5) {
         reported = last
-        onProgress(last.position, last.duration)
+        onProgress(last.position, last.duration, last.tracks)
       }
     }
 
@@ -85,13 +87,13 @@ async function follow(
     seen = status ?? seen
     await sleep(1000)
   }
-  if (last && last !== reported) onProgress(last.position, last.duration)
+  if (last && last !== reported) onProgress(last.position, last.duration, last.tracks)
   return ended
 }
 
 export async function play(
   request: PlayRequest,
-  onProgress: (position: number, duration: number) => void,
+  onProgress: OnProgress,
   onEnded: () => void
 ): Promise<PlayResult> {
   stopPlayer()

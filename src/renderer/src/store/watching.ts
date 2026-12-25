@@ -4,6 +4,7 @@ import { addTorrent, getFiles, streamUrl } from '@renderer/api/torrserver'
 import type { CardItem } from '@renderer/components/home/Top'
 import { detailsQuery } from '@renderer/hooks/useDetails'
 import {
+  chosenTracks,
   isTorrentLink,
   matchEpisode,
   numberInName,
@@ -16,6 +17,7 @@ import {
   cardKey,
   entryKey,
   isFinished,
+  lastEntry,
   nextEpisode,
   type EpisodeRef,
   type Season,
@@ -48,7 +50,16 @@ export const useWatching = create<Watching>()(() => ({
 export const titleOf = (item: CardItem, ep?: EpisodeRef): string =>
   ep ? `${item.title} S${ep.season}E${ep.episode}` : item.title
 
-type Media = Pick<WatchEntry, 'source'>
+type Media = Pick<WatchEntry, 'source' | 'audio' | 'subtitles'>
+
+const mediaOf = (item: CardItem, hash: string, file: TorrFile): Media => {
+  const { audio, subtitles } = chosenTracks(file, useLibrary.getState().voices[cardKey(item)])
+  return {
+    source: streamUrl(hash, file),
+    audio: audio && plainStreamUrl(streamUrl(hash, audio)),
+    subtitles: subtitles && plainStreamUrl(streamUrl(hash, subtitles))
+  }
+}
 
 const findFile = (
   files: TorrFile[],
@@ -94,10 +105,13 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
 
   const play = async (media: Media, episode?: EpisodeRef): Promise<void> => {
     const source = plainStreamUrl(media.source)
+    const { audio, subtitles } = media
     const { history } = useLibrary.getState()
     const hash = torrentOf(source)
     const key = entryKey(item, episode)
     const saved = history[key]
+    const last = lastEntry(history, item)
+    const tracks = hash && last && torrentOf(last.source) === hash ? last.tracks : undefined
     const start = saved && !isFinished(saved) ? saved.position : 0
     load(hash, episode)
     const title = titleOf(item, episode)
@@ -105,18 +119,21 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
       key,
       title,
       source,
-      start
+      start,
+      audio,
+      subtitles,
+      tracks: audio || subtitles ? undefined : tracks
     })
     if (result === 'ok' || result === 'stalled') {
       const duration = saved?.duration ?? 0
-      saveEntry({ item, episode, source, position: start, duration })
+      saveEntry({ item, episode, source, audio, subtitles, tracks, position: start, duration })
     } else load(undefined)
     show(result === 'ok' ? null : { ...useWatching.getState().picking, episode, error: result })
   }
 
   const playFile = (hash: string, file: TorrFile, episode?: EpisodeRef): Promise<void> => {
     setTorrent(item, hash, episode?.season)
-    return play({ source: streamUrl(hash, file) }, episode)
+    return play(mediaOf(item, hash, file), episode)
   }
 
   const playTorrent = async (hash: string, episode?: EpisodeRef, known = false): Promise<void> => {
@@ -127,7 +144,8 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
       load(undefined)
       show(picking)
     }
-    if (!known && files.length > 1) return ask({ episode, hash })
+    const single = files.length === 1 && !files[0].audio?.length && !files[0].subtitles?.length
+    if (!known && !single && files.length) return ask({ episode, hash })
     const file = findFile(files, seasons, episode)
     if (file) return playFile(hash, file, episode)
     ask(known && files.some((f) => numberInName(f.path)) ? { episode } : { episode, hash })
@@ -200,8 +218,8 @@ async function preload({ item, seasons, episode }: UpNext): Promise<void> {
 let preloaded: string | undefined
 
 export function followPlayer(client: QueryClient): void {
-  window.api.player.onProgress((key, position, duration) => {
-    setProgress(key, position, duration)
+  window.api.player.onProgress((key, position, duration, tracks) => {
+    setProgress(key, position, duration, tracks)
     useWatching.setState((s) => (s.loading?.key === key ? { loading: null } : s))
     if (position / duration < 0.9 || preloaded === key) return
     preloaded = key

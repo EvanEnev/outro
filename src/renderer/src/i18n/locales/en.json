@@ -216,7 +216,11 @@
     "remove": "Remove from the server",
     "remove-confirm": "Remove?",
     "seeders": "seeders: {{seeders}}",
-    "loaded": "{{percent}}% loaded"
+    "loaded": "{{percent}}% loaded",
+    "audio": "Audio",
+    "subtitles": "Subtitles",
+    "built-in": "As in the video",
+    "separate": "Separate file"
   },
   "parser": {
     "title": "Find a torrent",

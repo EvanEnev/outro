@@ -1,4 +1,5 @@
 import type { CardItem } from '@renderer/components/home/Top'
+import type { Tracks } from '../../../shared/player'
 
 export interface EpisodeRef {
   season: number
@@ -14,6 +15,9 @@ export interface WatchEntry {
   updatedAt: number
   watched?: number[]
   done?: boolean
+  audio?: string
+  subtitles?: string
+  tracks?: Tracks
 }
 
 export type History = Record<string, WatchEntry>

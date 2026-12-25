@@ -1,19 +1,20 @@
 import { app } from 'electron'
 import { execFile } from 'child_process'
 import { randomUUID } from 'crypto'
-import { existsSync } from 'fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { connect, createServer, type AddressInfo } from 'net'
 import { homedir } from 'os'
 import { basename, delimiter, join } from 'path'
 import { createInterface } from 'readline'
 import { fileURLToPath } from 'url'
 import { promisify } from 'util'
-import type { Player, PlayRequest } from '../../shared/player'
+import type { Player, PlayRequest, Tracks } from '../../shared/player'
 
 export interface Status {
   position: number
   duration: number
   fullscreen?: boolean
+  tracks?: Tracks
 }
 
 export interface Launch {
@@ -85,7 +86,8 @@ const freePort = (): Promise<number> =>
 
 let launches = 0
 
-function mpv(player: string, { source, title, start }: PlayRequest, fullscreen: boolean): Launch {
+function mpv(player: string, request: PlayRequest, fullscreen: boolean): Launch {
+  const { source, title, start, audio, subtitles, tracks } = request
   const name = `outro-mpv-${process.pid}-${++launches}`
   const socket =
     platform === 'win32' ? `\\\\.\\pipe\\${name}` : join(app.getPath('temp'), `${name}.sock`)
@@ -97,8 +99,19 @@ function mpv(player: string, { source, title, start }: PlayRequest, fullscreen: 
     '--force-window=immediate',
     '--quiet',
     ...(fullscreen ? ['--fullscreen'] : []),
+    ...(audio ? [`--audio-file=${audio}`] : []),
+    ...(subtitles ? [`--sub-file=${subtitles}`] : []),
+    ...(tracks ? [`--aid=${tracks.audio || 'no'}`, `--sid=${tracks.subtitles || 'no'}`] : []),
     ...(env.HYPRLAND_INSTANCE_SIGNATURE ? ['--target-colorspace-hint=no'] : [])
   ]
+
+  let opened: string | undefined
+  const chosen = (audio: unknown, subtitles: unknown): Tracks | undefined => {
+    if (request.audio || request.subtitles) return undefined
+    const now = { audio: audio || false, subtitles: subtitles || false } as Tracks
+    opened ??= JSON.stringify(now)
+    return tracks || JSON.stringify(now) !== opened ? now : undefined
+  }
 
   const read = (): Promise<Status | undefined> =>
     new Promise((resolve) => {
@@ -114,14 +127,15 @@ function mpv(player: string, { source, title, start }: PlayRequest, fullscreen: 
           const { request_id: id, data } = JSON.parse(line)
           if (!id) return
           values[id] = data
-          if (id < 4) return
-          const { 1: path, 2: position, 3: duration, 4: isFullscreen } = values
+          if (id < 6) return
+          const { 1: path, 2: position, 3: duration, 4: isFullscreen, 5: aid, 6: sid } = values
           if (path === source && typeof position === 'number' && typeof duration === 'number') {
-            resolve({ position, duration, fullscreen: isFullscreen === true })
+            const tracks = chosen(aid, sid)
+            resolve({ position, duration, fullscreen: isFullscreen === true, tracks })
           }
           ipc.destroy()
         })
-        ;['path', 'time-pos', 'duration', 'fullscreen'].forEach((property, i) =>
+        ;['path', 'time-pos', 'duration', 'fullscreen', 'aid', 'sid'].forEach((property, i) =>
           ipc.write(
             JSON.stringify({ command: ['get_property', property], request_id: i + 1 }) + '\n'
           )
@@ -137,11 +151,23 @@ function mpv(player: string, { source, title, start }: PlayRequest, fullscreen: 
 const get = async (url: string, headers?: Record<string, string>): Promise<Response> =>
   fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT) })
 
-async function vlc({ source, title, start }: PlayRequest, fullscreen: boolean): Promise<Launch> {
+const lastAudio = (streams: Record<string, Record<string, string>>): number =>
+  Math.max(
+    ...Object.entries(streams)
+      .filter(([, info]) => Object.values(info).some((v) => /^\d{4,6}\s\p{L}+$/u.test(v)))
+      .map(([name]) => Number(/\d+$/.exec(name)))
+  )
+
+async function vlc(request: PlayRequest, fullscreen: boolean): Promise<Launch> {
+  const { source, title, start, audio, subtitles } = request
+  const slaves = [audio, subtitles].filter(Boolean)
   const port = await freePort()
   const password = randomUUID()
   const authorization = `Basic ${Buffer.from(`:${password}`).toString('base64')}`
+  const ask = (command = ''): Promise<Response> =>
+    get(`http://127.0.0.1:${port}/requests/status.json${command}`, { authorization })
   let opened: number | undefined
+  let voiced = !audio
   return {
     args: [
       '--no-one-instance',
@@ -152,23 +178,37 @@ async function vlc({ source, title, start }: PlayRequest, fullscreen: boolean): 
       `--start-time=${start}`,
       `--meta-title=${title}`,
       ...(fullscreen ? ['--fullscreen'] : []),
+      ...(audio ? ['--demux=avformat,any'] : []),
+      ...(slaves.length ? [`--input-slave=${slaves.join('#')}`] : []),
       source
     ],
     read: async () => {
-      const res = await get(`http://127.0.0.1:${port}/requests/status.json`, { authorization })
-      const { time, length, currentplid, fullscreen } = await res.json()
+      const { time, length, currentplid, fullscreen, information } = await (await ask()).json()
       if (!(length > 0)) return undefined
       opened ??= currentplid
       if (currentplid !== opened) return undefined
+      if (!voiced) {
+        voiced = true
+        await ask(`?command=audio_track&val=${lastAudio(information.category)}`)
+      }
       return { position: time, duration: length, fullscreen: Boolean(fullscreen) }
     }
   }
 }
 
-async function mpc({ source, start }: PlayRequest): Promise<Launch> {
+async function mpc({ source, start, audio, subtitles }: PlayRequest): Promise<Launch> {
   const port = await freePort()
   return {
-    args: [source, '/new', '/webport', `${port}`, '/start', `${Math.round(start * 1000)}`],
+    args: [
+      source,
+      ...(audio ? ['/dub', audio] : []),
+      ...(subtitles ? ['/sub', subtitles] : []),
+      '/new',
+      '/webport',
+      `${port}`,
+      '/start',
+      `${Math.round(start * 1000)}`
+    ],
     read: async () => {
       const page = await (await get(`http://127.0.0.1:${port}/variables.html`)).text()
       const seconds = (id: string): number =>
@@ -239,6 +279,30 @@ function mpris({ source, start }: PlayRequest, fullscreen: boolean): Launch {
   }
 }
 
+const quoted = (text: string): string => `%${Buffer.byteLength(text)}%${text}`
+
+function joined({ title, source, audio, subtitles }: PlayRequest): string {
+  const folder = join(app.getPath('userData'), 'joined')
+  rmSync(folder, { recursive: true, force: true })
+  mkdirSync(folder, { recursive: true })
+  const stream = (url: string, meta = ''): string[] => [
+    '!new_stream',
+    '!no_clip',
+    '!no_chapters',
+    ...(meta ? [`!track_meta,${meta}`] : []),
+    quoted(url)
+  ]
+  const file = join(folder, `${title.replace(/[/\0]/g, ' ').slice(0, 80)}.mkv`)
+  const lines = [
+    '# mpv EDL v0',
+    ...(audio ? stream(audio) : []),
+    ...stream(source),
+    ...(subtitles ? stream(subtitles, 'flags=default') : [])
+  ]
+  writeFileSync(file, lines.join('\n') + '\n')
+  return file
+}
+
 export async function prepare(
   player: string,
   request: PlayRequest,
@@ -248,5 +312,8 @@ export async function prepare(
   if (/^(mpv|iina)/i.test(name)) return mpv(player, request, fullscreen)
   if (/^vlc/i.test(name)) return vlc(request, fullscreen)
   if (/^mpc-(hc|be)/i.test(name)) return mpc(request)
+  if (/haruna/i.test(name) && (request.audio || request.subtitles)) {
+    return mpris({ ...request, source: joined(request) }, fullscreen)
+  }
   return platform === 'linux' ? mpris(request, fullscreen) : { args: [request.source] }
 }

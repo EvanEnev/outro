@@ -32,7 +32,7 @@ export function registerPlayerIpc(): void {
     }
     return play(
       valid,
-      (position, duration) => send('player:progress', position, duration),
+      (...progress) => send('player:progress', ...progress),
       () => send('player:ended')
     )
   })

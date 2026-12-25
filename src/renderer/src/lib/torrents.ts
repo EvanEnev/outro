@@ -1,10 +1,21 @@
 import type { EpisodeRef, Season } from '@renderer/lib/watch'
 
-export interface TorrFile {
+interface Named {
   id: number
   path: string
-  length: number
 }
+
+export interface Track extends Named {
+  label: string
+}
+
+export interface TorrFile extends Named {
+  length: number
+  audio?: Track[]
+  subtitles?: Track[]
+}
+
+export type Voices = Partial<Record<'audio' | 'subtitles', string>>
 
 export function serverAddress(text: string): string | undefined {
   const url = text.includes('://') ? text : `https://${text}`
@@ -47,6 +58,50 @@ function looseNumber(path: string): { season?: number; episode: number } | undef
   const episode = EXTRAS.test(path) ? undefined : firstNumber(EPISODE.exec(fileName(path)))
   return episode === undefined ? undefined : { season: firstNumber(SEASON.exec(path)), episode }
 }
+
+const KINDS = {
+  audio: /\.(mka|ac3|eac3|dts|aac|flac)$/i,
+  subtitles: /\.(ass|ssa|srt|vtt|sup)$/i
+}
+
+const folder = (path: string): string => path.split('/').at(-2) ?? ''
+
+function tracksOf(files: Named[], video: Named, kind: RegExp): Track[] {
+  const stem = fileName(video.path).replace(/\.\w+$/, '')
+  const number = numberInName(video.path) ?? looseNumber(video.path)
+  const found = new Map<string, Track>()
+  for (const { id, path } of files) {
+    if (!kind.test(path)) continue
+    const name = fileName(path)
+    const rest = name.startsWith(stem) ? name.slice(stem.length) : undefined
+    const beside = rest !== undefined && !/^[\p{L}\d]/u.test(rest)
+    const own = numberInName(path) ?? looseNumber(path)
+    const same = number && own?.episode === number.episode && own.season === number.season
+    if (!beside && !same) continue
+    const suffix = beside ? rest.replace(/\.\w+$/, '') : ''
+    const place = folder(path) === folder(video.path) ? '' : folder(path)
+    const label = `${place} ${suffix}`.replace(/[\s._[\]()]+/g, ' ').trim()
+    if (!found.has(label)) found.set(label, { id, path, label })
+  }
+  return [...found.values()]
+}
+
+export const withTracks = (files: TorrFile[], isVideo: (path: string) => boolean): TorrFile[] =>
+  files
+    .filter((f) => isVideo(f.path))
+    .map((video) => ({
+      ...video,
+      audio: tracksOf(files, video, KINDS.audio),
+      subtitles: tracksOf(files, video, KINDS.subtitles)
+    }))
+
+export const chosenTracks = (
+  { audio, subtitles }: TorrFile,
+  voices: Voices = {}
+): { audio?: Track; subtitles?: Track } => ({
+  audio: audio?.find((t) => t.label === voices.audio),
+  subtitles: subtitles?.find((t) => t.label === voices.subtitles)
+})
 
 export function matchEpisode(
   files: TorrFile[],

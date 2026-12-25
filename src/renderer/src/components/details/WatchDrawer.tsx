@@ -34,12 +34,13 @@ import { parseTitle, qualityName, type Filter } from '@renderer/lib/releases'
 import { episodesIn, fileName, matchEpisode, type TorrFile } from '@renderer/lib/torrents'
 import {
   absoluteNumber,
+  cardKey,
   entryKey,
   isFinished,
   type EpisodeRef,
   type Season
 } from '@renderer/lib/watch'
-import { forgetTorrent, useLibrary } from '@renderer/store/library'
+import { forgetTorrent, setVoices, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 import { titleOf, type Picking } from '@renderer/store/watching'
 
@@ -213,6 +214,7 @@ function Files({
     retry: false
   })
   const [chosenSeason, setSeason] = useState<number | null>()
+  const voices = useLibrary((s) => s.voices[cardKey(item)])
 
   if (isError) return <p className="text-destructive">{t('player.torrserver')}</p>
   if (!data) {
@@ -231,8 +233,27 @@ function Files({
   const own = episode && inside.includes(episode.season) ? episode.season : null
   const season = inside.length < 2 ? null : chosenSeason === undefined ? own : chosenSeason
 
+  const kinds = (['audio', 'subtitles'] as const).map((kind) => ({
+    kind,
+    labels: [...new Set(data.flatMap((f) => f[kind] ?? []).map((track) => track.label))].sort()
+  }))
+
   return (
     <>
+      {kinds.map(({ kind, labels }) =>
+        labels.length ? (
+          <div key={kind} className="flex items-center justify-between gap-4">
+            {t(`torrserver.${kind}`)}
+            <FilterSelect
+              all={t('torrserver.built-in')}
+              value={labels.find((label) => label === voices?.[kind]) ?? null}
+              values={labels}
+              label={(label) => label || t('torrserver.separate')}
+              onChange={(label) => setVoices(item, { [kind]: label ?? undefined })}
+            />
+          </div>
+        ) : null
+      )}
       {wanted || inside.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
           {inside.length > 1 ? (

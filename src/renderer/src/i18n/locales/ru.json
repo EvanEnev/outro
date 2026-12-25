@@ -220,7 +220,11 @@
     "remove": "Удалить с сервера",
     "remove-confirm": "Удалить?",
     "seeders": "раздают: {{seeders}}",
-    "loaded": "загружено {{percent}}%"
+    "loaded": "загружено {{percent}}%",
+    "audio": "Озвучка",
+    "subtitles": "Субтитры",
+    "built-in": "Как в видео",
+    "separate": "Отдельный файл"
   },
   "parser": {
     "title": "Найти раздачу",

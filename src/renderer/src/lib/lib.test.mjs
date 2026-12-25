@@ -37,13 +37,15 @@ import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import {
+  chosenTracks,
   isTorrentLink,
   episodesIn,
   matchEpisode,
   plainStreamUrl,
   searchTitles,
   serverAddress,
-  torrentOf
+  torrentOf,
+  withTracks
 } from './torrents.ts'
 import {
   filterReleases,
@@ -907,6 +909,35 @@ test('своя оценка не затирает чужую на Shikimori', ()
   assert.equal(scoreToSend(9, 8, 8, false), 9)
   assert.equal(scoreToSend(undefined, 8, 8, true), 0)
   assert.equal(scoreToSend(undefined, 7, undefined, true), undefined)
+})
+
+test('озвучка и субтитры отдельными файлами', () => {
+  const paths = [
+    'Show/Show - 01.mkv',
+    'Show/Show - 02.mkv',
+    'Show/Rus Sound/[AniLibria]/Show - 01.mka',
+    'Show/Rus Sound/[AniLibria]/Show - 02.mka',
+    'Show/Show - 01.ru.srt',
+    'Show/Fonts/a.ttf',
+    'Show/OST/Show - 1.flac'
+  ]
+  const files = paths.map((path, id) => ({ id, path, length: 1 }))
+  const videos = withTracks(files, (path) => path.endsWith('.mkv'))
+  assert.deepEqual(
+    videos.map((v) => [v.audio.map((t) => [t.id, t.label]), v.subtitles.map((t) => t.label)]),
+    [
+      [
+        [
+          [2, 'AniLibria'],
+          [6, 'OST']
+        ],
+        ['ru']
+      ],
+      [[[3, 'AniLibria']], []]
+    ]
+  )
+  assert.equal(chosenTracks(videos[1], { audio: 'AniLibria' }).audio.id, 3)
+  assert.deepEqual(chosenTracks(videos[0]), { audio: undefined, subtitles: undefined })
 })
 
 test('раздача из ссылки TorrServer', () => {

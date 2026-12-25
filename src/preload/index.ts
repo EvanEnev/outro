@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { AnimeIds } from '../shared/anime'
 import type { Config } from '../shared/config'
-import type { Player, PlayRequest, PlayResult } from '../shared/player'
+import type { Player, PlayRequest, PlayResult, Tracks } from '../shared/player'
 
 export const api = {
   fetch: (
@@ -39,9 +39,11 @@ export const api = {
     list: (): Promise<Player[]> => ipcRenderer.invoke('player:list'),
     play: (request: PlayRequest): Promise<PlayResult> => ipcRenderer.invoke('player:play', request),
     log: (): Promise<string> => ipcRenderer.invoke('player:log'),
-    onProgress: (cb: (key: string, position: number, duration: number) => void): void => {
-      ipcRenderer.on('player:progress', (_e, key, position, duration) =>
-        cb(key, position, duration)
+    onProgress: (
+      cb: (key: string, position: number, duration: number, tracks?: Tracks) => void
+    ): void => {
+      ipcRenderer.on('player:progress', (_e, key, position, duration, tracks) =>
+        cb(key, position, duration, tracks)
       )
     },
     onEnded: (cb: (key: string) => void): void => {

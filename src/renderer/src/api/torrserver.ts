@@ -1,6 +1,6 @@
 import { VIDEO_EXTENSIONS } from '../../../shared/player'
 import type { CardItem } from '@renderer/components/home/Top'
-import { fileName, type TorrFile } from '@renderer/lib/torrents'
+import { fileName, withTracks, type Track, type TorrFile } from '@renderer/lib/torrents'
 import { useSettings } from '@renderer/store/settings'
 
 export interface Torrent {
@@ -95,11 +95,11 @@ export const getTorrent = async (hash: string): Promise<Torrent> =>
 export async function getFiles(hash: string): Promise<TorrFile[]> {
   for (let i = 0; i < 60; i++) {
     const { file_stats: files } = await getTorrent(hash)
-    if (files?.length) return files.filter((f) => VIDEO.test(f.path))
+    if (files?.length) return withTracks(files, (path) => VIDEO.test(path))
     await new Promise((resolve) => setTimeout(resolve, 1000))
   }
   throw new Error('TorrServer: раздача не отдала список файлов')
 }
 
-export const streamUrl = (hash: string, file: TorrFile): string =>
+export const streamUrl = (hash: string, file: TorrFile | Track): string =>
   url(`/stream/${encodeURIComponent(fileName(file.path))}?link=${hash}&index=${file.id}&play`)

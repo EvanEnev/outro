@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import { z } from 'zod'
 import type { CardItem } from '@renderer/components/home/Top'
 import type { Prefer } from '@renderer/lib/releases'
+import type { Voices } from '@renderer/lib/torrents'
 import {
   cardKey,
   entryKey,
@@ -17,12 +18,14 @@ import {
   type WatchEntry
 } from '@renderer/lib/watch'
 import { files } from '@renderer/store/files'
+import type { Tracks } from '../../../shared/player'
 
 interface Library {
   favorites: CardItem[]
   history: History
   torrents: Record<string, string>
   prefer: Prefer
+  voices: Record<string, Voices>
   ratings: Ratings
 }
 
@@ -31,6 +34,7 @@ const empty: Library = {
   history: {},
   torrents: {},
   prefer: {},
+  voices: {},
   ratings: {}
 }
 
@@ -62,14 +66,17 @@ export function saveEntry(entry: Omit<WatchEntry, 'updatedAt' | 'watched'>): voi
   })
 }
 
-export function setProgress(key: string, position: number, duration: number): void {
-  useLibrary.setState(({ history }) =>
-    history[key]
-      ? {
-          history: { ...history, [key]: withProgress(history[key], position, duration, Date.now()) }
-        }
-      : {}
-  )
+export function setProgress(
+  key: string,
+  position: number,
+  duration: number,
+  tracks?: Tracks
+): void {
+  useLibrary.setState(({ history }) => {
+    if (!history[key]) return {}
+    const entry = withProgress(history[key], position, duration, Date.now())
+    return { history: { ...history, [key]: tracks ? { ...entry, tracks } : entry } }
+  })
 }
 
 export const seasonKey = (item: CardItem, season?: number): string => `${cardKey(item)}-s${season}`
@@ -82,6 +89,13 @@ export function setTorrent(item: CardItem, hash: string, season?: number): void 
 
 export function setPrefer(patch: Prefer): void {
   useLibrary.setState(({ prefer }) => ({ prefer: { ...prefer, ...patch } }))
+}
+
+export function setVoices(item: CardItem, patch: Voices): void {
+  const key = cardKey(item)
+  useLibrary.setState(({ voices }) => ({
+    voices: { ...voices, [key]: { ...voices[key], ...patch } }
+  }))
 }
 
 export function setRating(item: CardItem, rating: number | null): void {

@@ -69,6 +69,8 @@ Any other player can be selected as a file in the settings.
 ## Known limitations
 
 - On macOS the app does not update itself.
+- Separate audio and subtitle files work in mpv, IINA, VLC, MPC and Haruna. IINA and MPC are untested.
+- Only mpv and IINA remember the track you picked in the player for the next episode.
 - Ratings are only sent: they are not loaded from Shikimori or Letterboxd.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
 - SOCKS proxies with a password are not supported; http and https ones are.
