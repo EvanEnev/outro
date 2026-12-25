@@ -29,7 +29,7 @@ const link = (href: string): React.JSX.Element => <a href={href} target="_blank"
 
 export default function Letterboxd(): React.JSX.Element {
   const { t } = useTranslation()
-  const history = useLibrary((s) => s.history)
+  const { history, ratings } = useLibrary()
   const finished = useSync((s) => s.finished)
   const file = useRef<HTMLInputElement>(null)
   const { step, done, total, missing } = useImport()
@@ -140,7 +140,9 @@ export default function Letterboxd(): React.JSX.Element {
             <Button
               variant="secondary"
               disabled={!films.length}
-              onClick={() => saveFile('letterboxd.csv', letterboxdCsv(films, history), 'text/csv')}
+              onClick={() =>
+                saveFile('letterboxd.csv', letterboxdCsv(films, history, ratings), 'text/csv')
+              }
             >
               <IconDownload />
               {t('letterboxd.save')}

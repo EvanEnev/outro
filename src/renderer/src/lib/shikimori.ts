@@ -25,6 +25,7 @@ export interface Rate {
   id: number
   status: Status
   episodes: number
+  score: number
   target_id: number
   updated_at: string
 }
@@ -142,6 +143,17 @@ export function linkEpisodes(seasons: [Season, AnimePart[]][]): AnimeLink[] {
 const ALL = 100_000
 export const progress = ({ status, episodes }: Rate): number =>
   status === 'completed' ? ALL : status === 'planned' && !episodes ? -1 : episodes
+
+export function scoreToSend(
+  own: number | undefined,
+  theirs: number,
+  sent: number | undefined,
+  alone: boolean
+): number | undefined {
+  const next = own ?? 0
+  const free = theirs === 0 || theirs === sent || (alone && own !== undefined && own !== sent)
+  return next !== theirs && free ? next : undefined
+}
 
 export interface Synced {
   remote: number

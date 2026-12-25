@@ -24,7 +24,7 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **Collections.** Themes from Christmas to cyberpunk, film series and cinematic universes, with search.
 - **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
 - **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
-- **Sync.** Two-way with Shikimori; import from and export to Letterboxd.
+- **Sync.** Two-way with Shikimori; import from and export to Letterboxd. Your ratings are sent there too.
 - **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr.
 
 <table>
@@ -70,6 +70,7 @@ Any other player can be selected as a file in the settings.
 
 - On macOS the app does not update itself.
 - The next episode starts automatically only while the page of that series is open.
+- Ratings are only sent: they are not loaded from Shikimori or Letterboxd.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
 - SOCKS proxies with a password are not supported; http and https ones are.
 - The Shikimori token is stored in a file only the owner can read, but it is not encrypted.

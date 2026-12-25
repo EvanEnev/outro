@@ -8,6 +8,7 @@ import Cast from '@renderer/components/details/Cast'
 import Episodes from '@renderer/components/details/Episodes'
 import Facts from '@renderer/components/details/Facts'
 import Parts from '@renderer/components/details/Parts'
+import Rating from '@renderer/components/details/Rating'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
 import WatchDrawer from '@renderer/components/details/WatchDrawer'
 import Top, { CardItem } from '@renderer/components/home/Top'
@@ -107,7 +108,7 @@ function Title({
   data: ContentDetails
 }): React.JSX.Element {
   const { t } = useTranslation()
-  const { favorites, history } = useLibrary()
+  const { favorites, history, ratings } = useLibrary()
   const year = data.releaseDate?.slice(0, 4)
   const item: CardItem = {
     id: data.id,
@@ -132,7 +133,8 @@ function Title({
   }, [])
 
   const isFavorite = favorites.some((f) => cardKey(f) === cardKey(item))
-  const episode = nextEpisode(data.seasons, lastEntry(history, item))
+  const last = lastEntry(history, item)
+  const episode = nextEpisode(data.seasons, last)
   const entry = history[entryKey(item, episode)]
   const resumeAt = entry && !isFinished(entry) ? entry.position : 0
 
@@ -243,6 +245,7 @@ function Title({
               )}
             </Button>
           ) : null}
+          {last || ratings[cardKey(item)] ? <Rating item={item} /> : null}
           {data.trailer ? (
             <Button
               className="h-12 px-6 text-base"

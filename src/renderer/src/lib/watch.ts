@@ -112,14 +112,17 @@ export function withWatched(
   return { item, source: own?.source ?? '', position: 1, duration: 1, updatedAt: at, watched }
 }
 
-export function letterboxdCsv(films: CardItem[], history: History): string {
+export type Ratings = Record<string, number>
+
+export function letterboxdCsv(films: CardItem[], history: History, ratings: Ratings): string {
   const rows = films.flatMap((film) => {
     const entry = history[entryKey(film)]
     const dates = (entry && watchDates(entry)) ?? []
-    if (!dates.length) return [`${film.id},,`]
-    return dates.map((d, i) => `${film.id},${localDay(d)},${i > 0}`)
+    const rating = ratings[cardKey(film)] ?? ''
+    if (!dates.length) return [`${film.id},,,${rating}`]
+    return dates.map((d, i) => `${film.id},${localDay(d)},${i > 0},${rating}`)
   })
-  return ['tmdbID,WatchedDate,Rewatch', ...rows].join('\n')
+  return ['tmdbID,WatchedDate,Rewatch,Rating10', ...rows].join('\n')
 }
 
 const byRecent = (a: WatchEntry, b: WatchEntry): number =>

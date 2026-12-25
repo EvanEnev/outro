@@ -30,7 +30,8 @@ import {
   ownAnime,
   partWith,
   period,
-  progress
+  progress,
+  scoreToSend
 } from './shikimori.ts'
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
 import { franchiseTitle, universeOf } from './collections.ts'
@@ -159,13 +160,16 @@ test('letterboxdCsv: дни местные, повторы помечены, б�
     'movie-1': { ...entry(film(1), 95, morning), watched: [night, morning] },
     'movie-2': { ...entry(film(2), 1, 7), duration: 1 }
   }
-  assert.deepEqual(letterboxdCsv([film(1), film(2), film(3)], history).split('\n'), [
-    'tmdbID,WatchedDate,Rewatch',
-    '1,2026-05-01,false',
-    '1,2026-06-02,true',
-    '2,,',
-    '3,,'
-  ])
+  assert.deepEqual(
+    letterboxdCsv([film(1), film(2), film(3)], history, { 'movie-1': 8, 'movie-3': 5 }).split('\n'),
+    [
+      'tmdbID,WatchedDate,Rewatch,Rating10',
+      '1,2026-05-01,false,8',
+      '1,2026-06-02,true,8',
+      '2,,,',
+      '3,,,5'
+    ]
+  )
 })
 
 test('архив Letterboxd: даты из дневника, список «посмотреть», удалённое не берём', async () => {
@@ -892,4 +896,14 @@ test('просмотрено целиком: нужны все вышедшие 
   assert.equal(allWatched(first, show, refs), false)
   assert.equal(allWatched({ ...first, 'tv-1-s1e2': entry(show, 95, 1, refs[1]) }, show, refs), true)
   assert.equal(allWatched({}, show, []), false)
+})
+
+test('своя оценка не затирает чужую на Shikimori', () => {
+  assert.equal(scoreToSend(8, 0, undefined, false), 8)
+  assert.equal(scoreToSend(8, 6, undefined, false), undefined)
+  assert.equal(scoreToSend(8, 6, undefined, true), 8)
+  assert.equal(scoreToSend(8, 5, 8, true), undefined)
+  assert.equal(scoreToSend(9, 8, 8, false), 9)
+  assert.equal(scoreToSend(undefined, 8, 8, true), 0)
+  assert.equal(scoreToSend(undefined, 7, undefined, true), undefined)
 })

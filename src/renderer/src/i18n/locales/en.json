@@ -48,7 +48,7 @@
     "data": "Favorites and history",
     "export": "Save to a file",
     "import": "Load from a file",
-    "data-hint": "Save your favorites and history to a file to move them to another computer. Loading adds to what you already have. Torrents are not transferred.",
+    "data-hint": "Save your favorites, history and ratings to a file to move them to another computer. Loading adds to what you already have. Torrents are not transferred.",
     "data-done": "Loaded. Favorites: {{favorites}}, history: {{history}}.",
     "data-failed": "This file does not fit: choose one saved from here.",
     "sections": {
@@ -101,7 +101,10 @@
     "watched-all": "Whole series watched",
     "clear-watched": "Clear marks on all episodes?",
     "down": "Scroll down",
-    "parts": "All parts in order"
+    "parts": "All parts in order",
+    "rating": "My rating",
+    "rate": "Rate",
+    "no-rating": "Remove"
   },
   "about": {
     "title": "Details",
@@ -284,7 +287,7 @@
     "user-check": "Checking…",
     "user-ok": "Profile found.",
     "save-title": "Send to Letterboxd",
-    "save-hint": "What you finished in the player goes to your diary with a date, what you marked by hand is just marked as watched. Save the file and upload it at <a>letterboxd.com/import</a>.",
+    "save-hint": "What you finished in the player goes to your diary with a date, what you marked by hand is just marked as watched. Your ratings are included. Save the file and upload it at <a>letterboxd.com/import</a>.",
     "save": "Save file",
     "save-count": "Movies in the file: {{films}}. TV shows are not included.",
     "running": "Searching: {{done}} of {{total}}…",

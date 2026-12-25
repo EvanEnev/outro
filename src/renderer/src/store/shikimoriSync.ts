@@ -14,6 +14,7 @@ import {
   linkEpisodes,
   merge,
   progress,
+  scoreToSend,
   type Anime,
   type AnimeLink,
   type AnimePart,
@@ -37,7 +38,7 @@ import { useSettings } from '@renderer/store/settings'
 
 interface SyncState {
   user: number | null
-  seen: Record<number, Synced & { item: CardItem | null }>
+  seen: Record<number, Synced & { item: CardItem | null; score?: number }>
   dirty: Record<string, CardItem>
   finished: Record<number, WatchedTitle | null>
 }
@@ -69,7 +70,7 @@ function enqueue(items: CardItem[]): void {
   useSync.setState(({ dirty }) => ({ dirty: { ...dirty, ...added } }))
 }
 
-function remember(id: number, item: CardItem | null, synced: Synced): void {
+function remember(id: number, item: CardItem | null, synced: Synced & { score?: number }): void {
   useSync.setState(({ seen, finished }) => {
     const rest = { ...finished }
     delete rest[id]
@@ -139,11 +140,22 @@ async function syncTitle(item: CardItem, userId: number): Promise<void> {
     const local = measure()
     const favorite = useLibrary.getState().favorites.some((f) => cardKey(f) === cardKey(item))
     const planned = favorite && index === 0 && !rate && !seen && local < 0
-    const change = planned ? { status: 'planned' as const, episodes: 0 } : push
+    const next = planned ? { status: 'planned' as const, episodes: 0 } : push
+    const own = useLibrary.getState().ratings[cardKey(item)]
+    const theirs = rate?.score ?? 0
+    const score =
+      rate || next ? scoreToSend(own, theirs, known?.score, links.length === 1) : undefined
+    const change =
+      next || score !== undefined ? { ...next, ...(score !== undefined && { score }) } : null
     const saved = change ? await saveRate(userId, anime.id, rate, change) : rate
     if (saved) rates.set(anime.id, saved)
     if (saved || seen) {
-      remember(anime.id, item, { remote: saved ? progress(saved) : seen!.remote, local })
+      const agreed = saved && saved.score === (own ?? 0) ? own : known?.score
+      remember(anime.id, item, {
+        remote: saved ? progress(saved) : seen!.remote,
+        local,
+        score: agreed
+      })
     }
   }
 }

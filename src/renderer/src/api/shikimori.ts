@@ -173,7 +173,7 @@ export const saveRate = (
   userId: number,
   animeId: number,
   rate: Rate | null,
-  change: Partial<Pick<Rate, 'status' | 'episodes'>>
+  change: Partial<Pick<Rate, 'status' | 'episodes' | 'score'>>
 ): Promise<Rate> =>
   rate
     ? request(`/api/v2/user_rates/${rate.id}`, 'PATCH', { user_rate: change })

@@ -13,6 +13,7 @@ import {
   withWatched,
   type EpisodeRef,
   type History,
+  type Ratings,
   type WatchEntry
 } from '@renderer/lib/watch'
 import { files } from '@renderer/store/files'
@@ -22,10 +23,19 @@ interface Library {
   history: History
   torrents: Record<string, string>
   prefer: Prefer
+  ratings: Ratings
+}
+
+const empty: Library = {
+  favorites: [],
+  history: {},
+  torrents: {},
+  prefer: {},
+  ratings: {}
 }
 
 export const useLibrary = create<Library>()(
-  persist((): Library => ({ favorites: [], history: {}, torrents: {}, prefer: {} }), {
+  persist((): Library => empty, {
     name: 'library',
     storage: createJSONStorage(() => files)
   })
@@ -72,6 +82,15 @@ export function setTorrent(item: CardItem, hash: string, season?: number): void 
 
 export function setPrefer(patch: Prefer): void {
   useLibrary.setState(({ prefer }) => ({ prefer: { ...prefer, ...patch } }))
+}
+
+export function setRating(item: CardItem, rating: number | null): void {
+  useLibrary.setState(({ ratings }) => {
+    const next = { ...ratings }
+    if (rating) next[cardKey(item)] = rating
+    else delete next[cardKey(item)]
+    return { ratings: next }
+  })
 }
 
 export function forgetTorrent(hash: string): void {
@@ -161,21 +180,24 @@ const backupSchema = z.object({
       watched: z.array(z.number()).optional(),
       done: z.boolean().optional()
     })
-  )
+  ),
+  ratings: z.record(z.string(), z.number().int().min(1).max(10)).default({})
 })
 
 export function exportLibrary(): string {
-  const { favorites, history } = useLibrary.getState()
-  return JSON.stringify(backupSchema.parse({ favorites, history: Object.values(history) }), null, 2)
+  const { favorites, history, ratings } = useLibrary.getState()
+  const backup = { favorites, history: Object.values(history), ratings }
+  return JSON.stringify(backupSchema.parse(backup), null, 2)
 }
 
 export function importLibrary(json: string): void {
   const backup = backupSchema.parse(JSON.parse(json))
-  useLibrary.setState(({ favorites, history }) => {
+  useLibrary.setState(({ favorites, history, ratings }) => {
     const own = new Set(favorites.map(cardKey))
     return {
       favorites: [...favorites, ...backup.favorites.filter((f) => !own.has(cardKey(f)))],
-      history: mergeHistory(history, backup.history)
+      history: mergeHistory(history, backup.history),
+      ratings: { ...backup.ratings, ...ratings }
     }
   })
 }
