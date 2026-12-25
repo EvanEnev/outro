@@ -1,0 +1,67 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import { electronAPI } from '@electron-toolkit/preload'
+import type { AnimeIds } from '../shared/anime'
+import type { Config } from '../shared/config'
+import type { Player, PlayRequest, PlayResult } from '../shared/player'
+
+export const api = {
+  fetch: (
+    url: string,
+    opts?: RequestInit,
+    timeout?: number
+  ): Promise<{ status: number; headers: Record<string, string>; body: string }> =>
+    ipcRenderer.invoke('http:fetch', url, opts, timeout),
+  config: {
+    get: (): Promise<Config> => ipcRenderer.invoke('config:get'),
+    set: (patch: Partial<Config>): Promise<Config> => ipcRenderer.invoke('config:set', patch),
+    onChange: (cb: (c: Config) => void): (() => void) => {
+      const handler = (_e: unknown, c: Config): void => cb(c)
+      ipcRenderer.on('config:changed', handler)
+      return () => ipcRenderer.removeListener('config:changed', handler)
+    }
+  },
+  store: {
+    get: (name: string): string | null => ipcRenderer.sendSync('store:get', name),
+    set: (name: string, text: string): Promise<void> => ipcRenderer.invoke('store:set', name, text)
+  },
+  addTorrent: (link: string, info: Record<string, string>): Promise<{ hash: string }> =>
+    ipcRenderer.invoke('torrserver:add', link, info),
+  animeIds: (): Promise<AnimeIds> => ipcRenderer.invoke('anime:ids'),
+  shikimori: {
+    signedIn: (): Promise<boolean> => ipcRenderer.invoke('shikimori:signedIn'),
+    login: (): Promise<void> => ipcRenderer.invoke('shikimori:login'),
+    code: (code: string): Promise<void> => ipcRenderer.invoke('shikimori:code', code),
+    logout: (): Promise<void> => ipcRenderer.invoke('shikimori:logout')
+  },
+  player: {
+    pickFile: (kind: 'video' | 'player'): Promise<string | null> =>
+      ipcRenderer.invoke('player:pickFile', kind),
+    list: (): Promise<Player[]> => ipcRenderer.invoke('player:list'),
+    play: (request: PlayRequest): Promise<PlayResult> => ipcRenderer.invoke('player:play', request),
+    log: (): Promise<string> => ipcRenderer.invoke('player:log'),
+    onProgress: (cb: (key: string, position: number, duration: number) => void): void => {
+      ipcRenderer.on('player:progress', (_e, key, position, duration) =>
+        cb(key, position, duration)
+      )
+    },
+    onEnded: (cb: (key: string) => void): (() => void) => {
+      const handler = (_e: unknown, key: string): void => cb(key)
+      ipcRenderer.on('player:ended', handler)
+      return () => ipcRenderer.removeListener('player:ended', handler)
+    }
+  }
+}
+
+if (process.contextIsolated) {
+  try {
+    contextBridge.exposeInMainWorld('electron', electronAPI)
+    contextBridge.exposeInMainWorld('api', api)
+  } catch (error) {
+    console.error(error)
+  }
+} else {
+  // @ts-ignore (define in dts)
+  window.electron = electronAPI
+  // @ts-ignore (define in dts)
+  window.api = api
+}

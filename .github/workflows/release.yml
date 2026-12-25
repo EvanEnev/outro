@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      type:
+        description: What to release (test only builds the installers)
+        type: choice
+        options: [test, beta, patch, minor, major]
+        default: test
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  version:
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      next: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Count the next version from the last tag
+        id: next
+        if: inputs.type != 'test'
+        env:
+          TYPE: ${{ inputs.type == 'beta' && 'prerelease' || inputs.type }}
+        run: |
+          last=$(git -c versionsort.suffix=- tag --list 'v*' --sort=-v:refname | head -n 1)
+          npm version "${last:-1.0.0-0}" --no-git-tag-version --allow-same-version
+          npm version "$TYPE" --preid beta --no-git-tag-version
+          echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux
+          - os: windows-latest
+            target: win
+          - os: macos-latest
+            target: mac
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Set the version
+        if: needs.version.outputs.next
+        run: npm pkg set version="${{ needs.version.outputs.next }}"
+      - name: Compile
+        env:
+          VITE_TMDB_TOKEN: ${{ secrets.VITE_TMDB_TOKEN }}
+          MAIN_VITE_SHIKIMORI_CLIENT_ID: ${{ secrets.MAIN_VITE_SHIKIMORI_CLIENT_ID }}
+          MAIN_VITE_SHIKIMORI_CLIENT_SECRET: ${{ secrets.MAIN_VITE_SHIKIMORI_CLIENT_SECRET }}
+        run: |
+          : "${VITE_TMDB_TOKEN:?add this secret to the repository}"
+          : "${MAIN_VITE_SHIKIMORI_CLIENT_ID:?add this secret to the repository}"
+          : "${MAIN_VITE_SHIKIMORI_CLIENT_SECRET:?add this secret to the repository}"
+          pnpm exec electron-vite build
+      - name: Package
+        run: pnpm exec electron-builder --${{ matrix.target }} --publish never -c.publish.provider=github
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.exe
+            dist/*.dmg
+            dist/*.blockmap
+            dist/latest*.yml
+
+  release:
+    if: needs.version.outputs.next
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - run: gh release create "$TAG" files/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes --prerelease=${{ contains(needs.version.outputs.next, '-') }}
+        env:
+          TAG: v${{ needs.version.outputs.next }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

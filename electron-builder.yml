@@ -1,0 +1,38 @@
+appId: io.github.evanenev.outro
+productName: Outro
+directories:
+  buildResources: build
+files:
+  - out/**
+  - resources/**
+  - LICENSE
+  - src/renderer/src/assets/fonts/*.txt
+asarUnpack:
+  - resources/**
+win:
+  executableName: Outro
+nsis:
+  artifactName: ${name}-${version}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always
+mac:
+  entitlementsInherit: build/entitlements.mac.plist
+  notarize: false
+  identity: '-'
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+dmg:
+  artifactName: ${name}-${version}-${arch}.${ext}
+linux:
+  target:
+    - AppImage
+    - deb
+  maintainer: Outro contributors
+  category: AudioVideo
+appImage:
+  artifactName: ${name}-${version}.${ext}
+npmRebuild: false
+electronLanguages: [ru, en-US]

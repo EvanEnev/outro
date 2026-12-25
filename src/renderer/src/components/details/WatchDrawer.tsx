@@ -1,0 +1,440 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  IconArrowLeft,
+  IconCheck,
+  IconFolderOpen,
+  IconLink,
+  IconPlayerPlayFilled,
+  IconSearch,
+  IconServer2,
+  IconTrash
+} from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
+import { getFiles, listTorrents, removeTorrent, type Torrent } from '@renderer/api/torrserver'
+import Releases, { FilterSelect } from '@renderer/components/details/Releases'
+import SourceRow from '@renderer/components/details/SourceRow'
+import PlayerLog from '@renderer/components/global/PlayerLog'
+import { CardItem } from '@renderer/components/home/Top'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle
+} from '@renderer/components/ui/drawer'
+import { Input } from '@renderer/components/ui/input'
+import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { useEpisodes } from '@renderer/hooks/useEpisodes'
+import { useSize } from '@renderer/hooks/useSize'
+import { useTags } from '@renderer/hooks/useTags'
+import { titleOf, type Picking } from '@renderer/hooks/useWatch'
+import { parseTitle, qualityName, type Filter } from '@renderer/lib/releases'
+import { episodesIn, fileName, matchEpisode, type TorrFile } from '@renderer/lib/torrents'
+import {
+  absoluteNumber,
+  entryKey,
+  isFinished,
+  type EpisodeRef,
+  type Season
+} from '@renderer/lib/watch'
+import { forgetTorrent, useLibrary } from '@renderer/store/library'
+import { useSettings } from '@renderer/store/settings'
+
+function TorrentRow({
+  torrent,
+  disabled,
+  onClick
+}: {
+  torrent: Torrent
+  disabled: boolean
+  onClick: () => void
+}): React.JSX.Element {
+  const size = useSize()
+  const tags = useTags()
+  const title = torrent.title || torrent.name || torrent.hash
+  const info = parseTitle(torrent.name ?? title)
+  return (
+    <SourceRow
+      lead={qualityName(info.quality)}
+      note={info.source}
+      tags={[{ label: title }, ...tags(info)]}
+      title={torrent.name ?? title}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {torrent.torrent_size ? (
+        <span className="text-foreground text-sm">{size(torrent.torrent_size)}</span>
+      ) : null}
+    </SourceRow>
+  )
+}
+
+function RemoveTorrent({ hash }: { hash: string }): React.JSX.Element {
+  const { t } = useTranslation()
+  const queryClient = useQueryClient()
+  const [asking, setAsking] = useState(false)
+
+  const remove = async (): Promise<void> => {
+    setAsking(false)
+    try {
+      await removeTorrent(hash)
+      forgetTorrent(hash)
+    } catch (e) {
+      console.error(e)
+    }
+    await queryClient.invalidateQueries({ queryKey: ['torrserver'] })
+  }
+
+  return asking ? (
+    <Button
+      autoFocus
+      variant="destructive"
+      size="sm"
+      onBlur={() => setAsking(false)}
+      onClick={() => void remove()}
+    >
+      {t('torrserver.remove-confirm')}
+    </Button>
+  ) : (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={t('torrserver.remove')}
+      title={t('torrserver.remove')}
+      onClick={() => setAsking(true)}
+    >
+      <IconTrash />
+    </Button>
+  )
+}
+
+function Torrents({
+  item,
+  disabled,
+  onPick
+}: {
+  item: CardItem
+  disabled: boolean
+  onPick: (hash: string) => void
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const server = useSettings((s) => s.torrServer)
+  const { data, isError } = useQuery({
+    queryKey: ['torrserver', server, 'list'],
+    queryFn: listTorrents,
+    staleTime: 0
+  })
+
+  if (isError) return <p className="text-muted-foreground">{t('torrserver.offline', { server })}</p>
+  if (!data) return <p className="text-muted-foreground">{t('torrserver.loading')}</p>
+  if (!data.length) return <p className="text-muted-foreground">{t('torrserver.empty')}</p>
+
+  const own = (title: string): number => Number(title.includes(item.title))
+  return (
+    <ul className="-mx-3">
+      {data
+        .toSorted((a, b) => own(b.title) - own(a.title))
+        .map((torrent) => (
+          <li key={torrent.hash} className="flex items-start gap-1 *:first:min-w-0 *:last:mt-2.5">
+            <TorrentRow
+              torrent={torrent}
+              disabled={disabled}
+              onClick={() => onPick(torrent.hash)}
+            />
+            <RemoveTorrent hash={torrent.hash} />
+          </li>
+        ))}
+    </ul>
+  )
+}
+
+function EpisodeRow({
+  item,
+  season,
+  episode,
+  file,
+  disabled,
+  onClick
+}: {
+  item: CardItem
+  season: Season
+  episode: EpisodeRef
+  file: TorrFile
+  disabled: boolean
+  onClick: () => void
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const size = useSize()
+  const { data } = useEpisodes(item.id, season)
+  const entry = useLibrary((s) => s.history[entryKey(item, episode)])
+  return (
+    <SourceRow
+      lead={`S${episode.season}E${episode.episode}`}
+      name={data?.find((e) => e.number === episode.episode)?.name}
+      title={fileName(file.path)}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <span className="text-foreground text-sm">{size(file.length)}</span>
+      {entry && isFinished(entry) ? (
+        <span className="flex items-center gap-1">
+          <IconCheck className="size-4 text-yellow-400" />
+          {t('details.watched')}
+        </span>
+      ) : null}
+    </SourceRow>
+  )
+}
+
+function Files({
+  item,
+  hash,
+  seasons,
+  episode,
+  disabled,
+  onPick
+}: {
+  item: CardItem
+  hash: string
+  seasons: Season[]
+  episode: EpisodeRef | undefined
+  disabled: boolean
+  onPick: (file: TorrFile, episode?: EpisodeRef) => void
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const size = useSize()
+  const server = useSettings((s) => s.torrServer)
+  const { data, isError } = useQuery({
+    queryKey: ['torrserver', server, 'files', hash],
+    queryFn: () => getFiles(hash),
+    retry: false
+  })
+  const [chosenSeason, setSeason] = useState<number | null>()
+
+  if (isError) return <p className="text-destructive">{t('player.torrserver')}</p>
+  if (!data) return <p className="text-muted-foreground">{t('torrserver.waiting')}</p>
+  if (!data.length) return <p className="text-muted-foreground">{t('torrserver.no-video')}</p>
+
+  const wanted = episode && matchEpisode(data, episode, absoluteNumber(seasons, episode))
+  const refs = episodesIn(data, seasons, wanted !== undefined || episode?.season === 1)
+  const inside = [...new Set([...refs.values()].map((r) => r.season))].sort((a, b) => a - b)
+  const own = episode && inside.includes(episode.season) ? episode.season : null
+  const season = inside.length < 2 ? null : chosenSeason === undefined ? own : chosenSeason
+
+  return (
+    <>
+      {wanted || inside.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {inside.length > 1 ? (
+            <FilterSelect
+              all={t('release.any-season')}
+              value={season}
+              values={inside}
+              label={(number) => t('details.season-number', { number })}
+              onChange={setSeason}
+            />
+          ) : null}
+          {wanted ? (
+            <Button className="ml-auto" disabled={disabled} onClick={() => onPick(wanted, episode)}>
+              <IconPlayerPlayFilled />
+              {t('details.watch')} S{episode.season}E{episode.episode}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      <ul className="-mx-3">
+        {data.map((file) => {
+          const ref = refs.get(file.id)
+          if (season !== null && ref?.season !== season) return null
+          return (
+            <li key={file.id}>
+              {ref ? (
+                <EpisodeRow
+                  item={item}
+                  season={seasons.find((s) => s.number === ref.season)!}
+                  episode={ref}
+                  file={file}
+                  disabled={disabled}
+                  onClick={() => onPick(file, ref)}
+                />
+              ) : (
+                <SourceRow
+                  title={fileName(file.path)}
+                  disabled={disabled}
+                  onClick={() => onPick(file, episode)}
+                >
+                  <span className="text-foreground text-sm">{size(file.length)}</span>
+                </SourceRow>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+export default function WatchDrawer({
+  item,
+  queries,
+  seasons,
+  picking: current,
+  disabled,
+  onPicking,
+  onSource,
+  onFile,
+  onTorrent,
+  onLink
+}: {
+  item: CardItem
+  queries: string[] | undefined
+  seasons: Season[]
+  picking: Picking | null
+  disabled: boolean
+  onPicking: (picking: Picking | null) => void
+  onSource: (source: string) => void
+  onFile: (hash: string, file: TorrFile, episode?: EpisodeRef) => void
+  onTorrent: (hash: string) => void
+  onLink: (link: string) => void
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const hasParser = useSettings((s) => s.parserUrl !== '')
+  const [picking, setShown] = useState(current)
+  const [chosenQuery, setQuery] = useState<string>()
+  const [filter, setFilter] = useState<Filter>({})
+  if (current && current !== picking) {
+    setShown(current)
+    if (current.episode?.season !== picking?.episode?.season) {
+      setFilter({ ...filter, season: undefined })
+    }
+  }
+  const season = seasons.find((s) => s.number === picking?.episode?.season && s.first === 1)?.number
+  const query = chosenQuery ?? queries?.[0] ?? ''
+  const [chosenTab, setTab] = useState<'parser' | 'torrserver' | 'link'>()
+  const tab = chosenTab ?? (hasParser ? 'parser' : 'torrserver')
+
+  return (
+    <Drawer
+      open={current !== null}
+      onOpenChange={(open) => !open && onPicking(null)}
+      swipeDirection="right"
+    >
+      <DrawerContent className="data-[swipe-axis=x]:sm:[--drawer-content-width:46rem]">
+        <DrawerHeader>
+          <DrawerTitle className="text-lg">{titleOf(item, picking?.episode)}</DrawerTitle>
+          <DrawerDescription>
+            {t(
+              !picking?.hash
+                ? 'player.hint'
+                : picking.episode
+                  ? 'torrserver.pick-episode'
+                  : 'torrserver.pick-file'
+            )}
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          {picking?.error ? (
+            <div role="alert" className="flex flex-col items-start gap-2">
+              <p className="text-destructive">{t(`player.${picking.error}`)}</p>
+              {picking.error !== 'torrserver' ? <PlayerLog /> : null}
+            </div>
+          ) : null}
+          {disabled ? <p role="status">{t('player.opening')}</p> : null}
+          {picking?.hash ? (
+            <>
+              <Button
+                variant="ghost"
+                className="self-start"
+                onClick={() => onPicking({ episode: picking.episode })}
+              >
+                <IconArrowLeft />
+                {t('torrserver.back')}
+              </Button>
+              <Files
+                key={picking.hash}
+                item={item}
+                hash={picking.hash}
+                seasons={seasons}
+                episode={picking.episode}
+                disabled={disabled}
+                onPick={(file, episode) => onFile(picking.hash!, file, episode)}
+              />
+            </>
+          ) : (
+            <>
+              <ToggleGroup
+                aria-label={t('torrserver.source')}
+                value={[tab]}
+                onValueChange={([next]) => next && setTab(next as typeof tab)}
+              >
+                <ToggleGroupItem value="parser">
+                  <IconSearch />
+                  {t('parser.title')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="torrserver">
+                  <IconServer2 />
+                  {t('torrserver.title')}
+                </ToggleGroupItem>
+                <ToggleGroupItem value="link">
+                  <IconLink />
+                  {t('player.link')}
+                </ToggleGroupItem>
+              </ToggleGroup>
+              {tab === 'parser' ? (
+                <Releases
+                  type={item.type}
+                  queries={queries}
+                  query={query}
+                  season={season}
+                  filter={filter}
+                  disabled={disabled}
+                  onQuery={setQuery}
+                  onFilter={setFilter}
+                  onPick={onLink}
+                />
+              ) : tab === 'torrserver' ? (
+                <Torrents item={item} disabled={disabled} onPick={onTorrent} />
+              ) : (
+                <>
+                  <form
+                    className="flex gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      onSource(String(new FormData(e.currentTarget).get('url')).trim())
+                    }}
+                  >
+                    <Input
+                      name="url"
+                      type="url"
+                      required
+                      pattern="\s*(https?://|magnet:\?).+"
+                      title={t('player.url')}
+                      placeholder={t('player.url')}
+                      aria-label={t('player.url')}
+                    />
+                    <Button type="submit" disabled={disabled}>
+                      {t('player.open')}
+                    </Button>
+                  </form>
+                  <Button
+                    variant="secondary"
+                    disabled={disabled}
+                    onClick={async () => {
+                      const file = await window.api.player.pickFile('video')
+                      if (file) onSource(file)
+                    }}
+                  >
+                    <IconFolderOpen />
+                    {t('player.file')}
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  )
+}
