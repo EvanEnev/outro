@@ -1,12 +1,10 @@
-import { useEffect, useRef } from 'react'
-import { IconSearch } from '@tabler/icons-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { imageUrl } from '@renderer/api/images'
 import FadeImage from '@renderer/components/global/FadeImage'
 import LoadError from '@renderer/components/global/LoadError'
+import Search from '@renderer/components/global/Search'
 import { More } from '@renderer/components/home/Top'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '@renderer/components/ui/input-group'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useFranchises } from '@renderer/hooks/useFranchises'
 import { THEMES, type Theme } from '@renderer/lib/collections'
@@ -22,13 +20,6 @@ export default function Collections(): React.JSX.Element {
     .map((name) => ({ name, title: t(`collections.theme.${name}`) }))
     .filter(({ title }) => title.toLowerCase().includes(q.toLowerCase()))
 
-  const input = useRef<HTMLInputElement>(null)
-  const timer = useRef<number>(undefined)
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  useEffect(() => {
-    if (input.current && input.current !== document.activeElement) input.current.value = q
-  }, [q])
-
   const { data, isFetchingNextPage, isLoadingError, hasNextPage, refetch } = franchises
   const waiting = !data || isFetchingNextPage
 
@@ -36,27 +27,11 @@ export default function Collections(): React.JSX.Element {
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between gap-6 px-12">
         <h1 className="page-title">{t('nav.collections')}</h1>
-        <InputGroup className="max-w-72">
-          <InputGroupAddon>
-            <IconSearch />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={input}
-            type="search"
-            defaultValue={q}
-            placeholder={t('collections.search')}
-            aria-label={t('collections.search')}
-            className="[&::-webkit-search-cancel-button]:grayscale"
-            onChange={(e) => {
-              const value = e.currentTarget.value.trim()
-              window.clearTimeout(timer.current)
-              timer.current = window.setTimeout(
-                () => setParams(value ? { q: value } : {}, { replace: true }),
-                300
-              )
-            }}
-          />
-        </InputGroup>
+        <Search
+          value={q}
+          label={t('collections.search')}
+          onSearch={(value) => setParams(value ? { q: value } : {}, { replace: true })}
+        />
       </div>
       {themes.length ? (
         <section className="flex flex-col gap-4">

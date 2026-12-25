@@ -434,5 +434,9 @@
       "dcu": "New DC Universe",
       "monsterverse": "MonsterVerse"
     }
+  },
+  "library": {
+    "any-year": "Any year",
+    "search": "Search by title"
   }
 }
