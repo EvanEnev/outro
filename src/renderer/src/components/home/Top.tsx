@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { IconChevronDown, IconChevronLeft, IconChevronRight } from '@tabler/icons-react'
 import LoadError from '@renderer/components/global/LoadError'
 import ItemCard from '@renderer/components/home/ItemCard'
@@ -18,6 +19,7 @@ export interface CardItem {
 
 interface TopProps {
   title?: string
+  to?: string
   query: {
     data?: CardItem[]
     isLoadingError?: boolean
@@ -66,7 +68,13 @@ export function More({
   )
 }
 
-export default function Top({ title, query, grid = false, onRemove }: TopProps): React.JSX.Element {
+export default function Top({
+  title,
+  to,
+  query,
+  grid = false,
+  onRemove
+}: TopProps): React.JSX.Element {
   const { t } = useTranslation()
   const rail = useRef<HTMLElement>(null)
 
@@ -110,7 +118,19 @@ export default function Top({ title, query, grid = false, onRemove }: TopProps):
   return (
     <section className="flex flex-col gap-2" ref={rail} onScrollCapture={onScroll}>
       <div className="flex items-center justify-between px-12">
-        <h2 className="section-title">{title}</h2>
+        <h2 className="section-title">
+          {to ? (
+            <Link
+              to={to}
+              className="focus-visible:ring-ring flex items-center gap-1 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3"
+            >
+              {title}
+              <IconChevronRight className="size-5" />
+            </Link>
+          ) : (
+            title
+          )}
+        </h2>
         <div className="flex gap-1">
           <Button
             size="icon"

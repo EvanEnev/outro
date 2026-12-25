@@ -7,6 +7,7 @@ import About from '@renderer/components/details/About'
 import Cast from '@renderer/components/details/Cast'
 import Episodes from '@renderer/components/details/Episodes'
 import Facts from '@renderer/components/details/Facts'
+import Parts from '@renderer/components/details/Parts'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
 import WatchDrawer from '@renderer/components/details/WatchDrawer'
 import Top, { CardItem } from '@renderer/components/home/Top'
@@ -25,6 +26,7 @@ import {
   nextEpisode,
   type Season
 } from '@renderer/lib/watch'
+import type { Theme } from '@renderer/lib/collections'
 import type { CrewGroup } from '@renderer/lib/crew'
 import { animeByDate } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
@@ -71,6 +73,8 @@ export interface ContentDetails {
   revenue: number
   trailer: string | null
   similar: CardItem[]
+  franchise: number | null
+  universe: Theme | null
 }
 
 export interface Episode {
@@ -110,7 +114,8 @@ function Title({
     type,
     title: data.title,
     subtitle: year,
-    poster: data.poster
+    poster: data.poster,
+    anime: data.japanese !== null
   }
   const { opening, picking, setPicking, watch, open, openTorrent, openFile, openLink } = useWatch(
     item,
@@ -301,6 +306,7 @@ function Title({
         ) : null}
         <About type={type} data={data} />
         {data.cast.length ? <Cast cast={data.cast} /> : null}
+        <Parts item={item} data={data} />
         {data.similar.length ? (
           <Top title={t('details.similar')} query={{ data: data.similar }} />
         ) : null}

@@ -32,7 +32,7 @@ import {
   progress
 } from './shikimori.ts'
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
-import { franchiseTitle } from './collections.ts'
+import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import {
   isTorrentLink,
@@ -878,4 +878,9 @@ test('franchiseTitle: убирает только приписку «Колле�
       'Aile Arasında Koleksiyonu'
     ]
   )
+})
+
+test('вселенная фильма по ключевым словам', () => {
+  assert.equal(universeOf([{ id: 1 }, { id: 180547 }]), 'marvel')
+  assert.equal(universeOf([{ id: 1 }]), null)
 })

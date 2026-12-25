@@ -2,6 +2,7 @@ import type { Cast, Images, ProductionCompany, ProductionCountry, Video } from '
 import tmdb from '@renderer/api/tmdb'
 import { ANIMATION, movieCard, tvCard } from '@renderer/api/cards'
 import { imageUrl } from '@renderer/api/images'
+import { universeOf } from '@renderer/lib/collections'
 import { pickCrew, readableNames } from '@renderer/lib/crew'
 import { searchTitles } from '@renderer/lib/torrents'
 import { lastAired, toSeasons, type EpisodeRef, type Season } from '@renderer/lib/watch'
@@ -53,7 +54,7 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
   const [res, images, english] = await Promise.all([
     tmdb.movies.details(
       id,
-      ['credits', 'videos', 'recommendations', 'translations'],
+      ['credits', 'videos', 'recommendations', 'translations', 'keywords'],
       contentLanguage
     ),
     tmdb.movies.images(id, { include_image_language: [language, 'en'] }),
@@ -91,7 +92,9 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
     budget: res.budget,
     revenue: res.revenue,
     trailer: pickTrailer([...res.videos.results, ...english.videos.results]),
-    similar: res.recommendations.results.map(movieCard)
+    similar: res.recommendations.results.map(movieCard),
+    franchise: res.belongs_to_collection?.id ?? null,
+    universe: universeOf(res.keywords.keywords)
   }
 }
 
@@ -168,7 +171,9 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
     budget: 0,
     revenue: 0,
     trailer: pickTrailer([...res.videos.results, ...english.videos.results]),
-    similar: res.recommendations.results.map(tvCard)
+    similar: res.recommendations.results.map(tvCard),
+    franchise: null,
+    universe: null
   }
 }
 

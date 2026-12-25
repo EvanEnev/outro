@@ -8,7 +8,7 @@ import { findCard } from '@renderer/store/shikimoriSync'
 import type { AnimeIds } from '../../../shared/anime'
 import type { Config } from '../../../shared/config'
 
-async function getCard(
+export async function getCard(
   { type, id }: AnimeIds[number],
   language: Config['contentLanguage']
 ): Promise<CardItem> {

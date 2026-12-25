@@ -10,6 +10,10 @@ export const THEMES = {
   detective: { keyword: '12570', image: '/iWak7wT0j6ycCc8lKr4NBz9c7n5.jpg' },
   survival: { keyword: '10349', image: '/lzMS0CI3FLQYC5EgJoWeIaEt0lm.jpg' },
   isekai: { keyword: '237451', image: '/wJi7fRmHw0wRMldUY28sSzXpp4G.jpg' },
+  marvel: { keyword: '180547', image: '/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg' },
+  dc: { keyword: '229266', image: '/2nyaeISu2xIxIgZYNpX4UayY8PN.jpg' },
+  dcu: { keyword: '312528', image: '/uSB5Qjieirfvy5nUoCyWaGzOizY.jpg' },
+  monsterverse: { keyword: '380322', image: '/gvLG3Fnznkxl4SmYfcK8gUuqxM8.jpg' },
   superhero: { keyword: '9715', image: '/9BBTo63ANSmhC4e6r62OJFuK2GL.jpg' },
   spy: { keyword: '470', image: '/wkA622CCN2X0uwpgqYEOnUYEDf5.jpg' },
   travel: { keyword: '4379', image: '/qskzmLTbarKnXDbo2HRj4NJ3vcW.jpg' },
@@ -72,6 +76,11 @@ export const THEMES = {
   mockumentary: { keyword: '11800', image: '/utjThRtcnsj0GrDwNudjGdfmHfq.jpg' }
 }
 export type Theme = keyof typeof THEMES
+
+const UNIVERSES: Theme[] = ['marvel', 'dc', 'dcu', 'monsterverse']
+
+export const universeOf = (keywords: { id: number }[]): Theme | null =>
+  UNIVERSES.find((u) => keywords.some((k) => String(k.id) === THEMES[u].keyword)) ?? null
 
 export const franchiseTitle = (name: string): string =>
   name.replace(/[\s|]+(\(?коллекция\)?|collection)$/i, '')

@@ -96,6 +96,23 @@ export async function findAnime(japanese: string, title: string): Promise<Anime[
 export const getAnime = async (ids: number[]): Promise<Anime[]> =>
   (await query(BY_ID, { ids: ids.join() })).animes.map(toAnime)
 
+const CHRONOLOGY = `query($id: String!) {
+  animes(ids: $id, limit: 1) { franchise chronology { ...fields } }
+}
+${FIELDS}`
+
+export async function getChronology(id: number): Promise<Anime[]> {
+  type Raw = { franchise: string | null; chronology: RawAnime[] }
+  const { animes } = await query<{ animes: Raw[] }>(CHRONOLOGY, { id: String(id) })
+  return animes.flatMap(({ franchise, chronology }) =>
+    chronology
+      .map(toAnime)
+      .filter((a) => a.franchise === franchise && ['tv', 'movie', 'ova', 'ona'].includes(a.kind))
+      .filter((a) => a.start)
+      .sort((a, b) => a.start!.localeCompare(b.start!))
+  )
+}
+
 export interface RankedAnime extends Anime {
   russian: string | null
   continues: number[]

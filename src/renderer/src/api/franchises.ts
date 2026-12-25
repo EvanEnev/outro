@@ -1,8 +1,12 @@
+import { getCard } from '@renderer/api/animeTop'
 import { movieCard, type Page } from '@renderer/api/cards'
 import { imageUrl } from '@renderer/api/images'
+import { getChronology } from '@renderer/api/shikimori'
 import tmdb from '@renderer/api/tmdb'
 import type { CardItem } from '@renderer/components/home/Top'
 import { franchiseTitle } from '@renderer/lib/collections'
+import { cardKey } from '@renderer/lib/watch'
+import { findCard } from '@renderer/store/shikimoriSync'
 import type { Config } from '../../../shared/config'
 
 export interface Franchise {
@@ -57,4 +61,22 @@ export async function getFranchise(
     title: franchiseTitle(name),
     movies: parts.toSorted((a, b) => date(a).localeCompare(date(b))).map(movieCard)
   }
+}
+
+export async function getAnimeParts(
+  item: CardItem,
+  language: Config['contentLanguage']
+): Promise<CardItem[]> {
+  const ids = await window.api.animeIds()
+  const own = Object.keys(ids).find((mal) => cardKey(ids[Number(mal)]) === cardKey(item))
+  if (!own) return []
+  const cards = await Promise.allSettled(
+    (await getChronology(Number(own))).map((anime) => {
+      const place = ids[anime.id]
+      if (anime.kind === 'movie' && place?.type !== 'movie') return findCard(anime)
+      return place ? getCard(place, language) : null
+    })
+  )
+  const found = cards.flatMap((c) => (c.status === 'fulfilled' && c.value ? [c.value] : []))
+  return [...new Map(found.map((card) => [cardKey(card), card])).values()]
 }
