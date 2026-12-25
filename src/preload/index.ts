@@ -33,6 +33,10 @@ export const api = {
     code: (code: string): Promise<void> => ipcRenderer.invoke('shikimori:code', code),
     logout: (): Promise<void> => ipcRenderer.invoke('shikimori:logout')
   },
+  update: {
+    get: (): Promise<string | null> => ipcRenderer.invoke('update:get'),
+    install: (): Promise<void> => ipcRenderer.invoke('update:install')
+  },
   player: {
     pickFile: (kind: 'video' | 'player'): Promise<string | null> =>
       ipcRenderer.invoke('player:pickFile', kind),

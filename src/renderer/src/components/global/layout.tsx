@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import SearchBox from '@renderer/components/global/SearchBox'
+import UpdateButton from '@renderer/components/global/UpdateButton'
 import { Button } from '@renderer/components/ui/button'
 import { useHotkeys } from '@renderer/hooks/useHotkeys'
 import { cn } from '@renderer/lib/utils'
@@ -80,6 +81,7 @@ export default function Layout(): React.JSX.Element {
           ))}
         </nav>
         <SearchBox />
+        <UpdateButton />
         <NavLink
           to="/settings"
           replace={inSettings}

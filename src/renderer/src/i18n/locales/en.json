@@ -131,6 +131,12 @@
     "crash-hint": "Your favorites and history are safe. If it happens again, report it and attach the text below.",
     "restart": "Restart"
   },
+  "update": {
+    "install": "Update",
+    "loading": "Downloading…",
+    "failed": "Version {{version}} was not downloaded",
+    "version": "Version {{version}}"
+  },
   "not-found": "Page not found",
   "rail": {
     "back": "Scroll back",

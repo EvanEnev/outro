@@ -68,7 +68,7 @@ Any other player can be selected as a file in the settings.
 
 ## Known limitations
 
-- On macOS the app does not update itself.
+- On macOS the app cannot install updates itself: the Update button downloads the new version, and you replace the old one.
 - Separate audio and subtitle files work in mpv, IINA, VLC, MPC and Haruna. IINA and MPC are untested.
 - Only mpv and IINA remember the track you picked in the player for the next episode.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.

@@ -1,5 +1,4 @@
 import { app, shell, BrowserWindow } from 'electron'
-import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -10,6 +9,7 @@ import { registerPlayerIpc } from './ipc/player'
 import { registerShikimoriIpc } from './ipc/shikimori'
 import { registerStoreIpc } from './ipc/store'
 import { registerTorrServerIpc } from './ipc/torrserver'
+import { registerUpdatesIpc } from './ipc/updates'
 import { stopPlayer } from './services/player'
 import { answerProxyLogin, applyProxy } from './services/proxy'
 
@@ -63,6 +63,7 @@ app.whenReady().then(async () => {
   registerStoreIpc()
   registerTorrServerIpc()
   electronApp.setAppUserModelId('io.github.evanenev.outro')
+  registerUpdatesIpc()
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
@@ -71,7 +72,6 @@ app.whenReady().then(async () => {
   answerProxyLogin()
   await applyProxy()
   createWindow()
-  if (app.isPackaged) autoUpdater.checkForUpdatesAndNotify().catch(console.error)
 
   app.on('activate', function () {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
