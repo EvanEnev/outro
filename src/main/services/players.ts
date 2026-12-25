@@ -20,6 +20,7 @@ export interface Status {
 export interface Launch {
   args: string[]
   read?: () => Promise<Status | undefined>
+  seek?: (seconds: number) => Promise<unknown>
   socket?: string
   confirms?: boolean
 }
@@ -143,9 +144,16 @@ function mpv(player: string, request: PlayRequest, fullscreen: boolean): Launch 
       })
     })
 
+  const seek = (seconds: number): Promise<void> =>
+    new Promise((resolve, reject) => {
+      const ipc = connect(socket)
+      ipc.once('error', reject)
+      ipc.end(JSON.stringify({ command: ['seek', seconds, 'absolute'] }) + '\n', resolve)
+    })
+
   return /^iina/i.test(basename(player))
-    ? { args: ['--no-stdin', '--keep-running', source, '--', ...options], read, socket }
-    : { args: [...options, '--', source], read, socket, confirms: true }
+    ? { args: ['--no-stdin', '--keep-running', source, '--', ...options], read, seek, socket }
+    : { args: [...options, '--', source], read, seek, socket, confirms: true }
 }
 
 const get = async (url: string, headers?: Record<string, string>): Promise<Response> =>
@@ -182,6 +190,7 @@ async function vlc(request: PlayRequest, fullscreen: boolean): Promise<Launch> {
       ...(slaves.length ? [`--input-slave=${slaves.join('#')}`] : []),
       source
     ],
+    seek: (seconds) => ask(`?command=seek&val=${Math.round(seconds)}`),
     read: async () => {
       const { time, length, currentplid, fullscreen, information } = await (await ask()).json()
       if (!(length > 0)) return undefined
@@ -209,6 +218,10 @@ async function mpc({ source, start, audio, subtitles }: PlayRequest): Promise<La
       '/start',
       `${Math.round(start * 1000)}`
     ],
+    seek: (seconds) => {
+      const position = new Date(seconds * 1000).toISOString().slice(11, 19)
+      return get(`http://127.0.0.1:${port}/command.html?wm_command=-1&position=${position}`)
+    },
     read: async () => {
       const page = await (await get(`http://127.0.0.1:${port}/variables.html`)).text()
       const seconds = (id: string): number =>
@@ -232,18 +245,23 @@ function mpris({ source, start }: PlayRequest, fullscreen: boolean): Launch {
   let found: string | undefined
   let expanded = !fullscreen
   let sought = start === 0
+  let track = ''
+  const jump = (name: string, seconds: number): Promise<string> => {
+    const at = `${Math.round(seconds * 1e6)}`
+    return call(name, PATH, PLAYER, 'SetPosition', 'ox', track, at)
+  }
 
   const status = async (name: string): Promise<Status | undefined> => {
     const [player] = JSON.parse(await call(name, PATH, PROPERTIES, 'GetAll', 's', PLAYER)).data
-    const track = player.Metadata?.data ?? {}
-    const url: string = track['xesam:url']?.data ?? ''
+    const media = player.Metadata?.data ?? {}
+    const url: string = media['xesam:url']?.data ?? ''
     if ((url.startsWith('file:') ? fileURLToPath(url) : url) !== source) return undefined
-    const duration = Number(track['mpris:length']?.data ?? 0) / 1e6
+    const duration = Number(media['mpris:length']?.data ?? 0) / 1e6
     if (!duration) return undefined
+    track = media['mpris:trackid']?.data
     if (!sought) {
       sought = true
-      const id = track['mpris:trackid']?.data
-      await call(name, PATH, PLAYER, 'SetPosition', 'ox', id, `${Math.round(start * 1e6)}`)
+      await jump(name, start)
     }
     if (!expanded) {
       expanded = true
@@ -260,6 +278,7 @@ function mpris({ source, start }: PlayRequest, fullscreen: boolean): Launch {
 
   return {
     args: [source],
+    seek: async (seconds) => found && jump(found, seconds),
     read: async () => {
       if (found) {
         const current = await status(found).catch(() => undefined)

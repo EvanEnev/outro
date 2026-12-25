@@ -25,6 +25,7 @@ import {
 } from '@renderer/lib/watch'
 import { saveEntry, seasonKey, setProgress, setTorrent, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
+import { animeEpisode } from '@renderer/store/shikimoriSync'
 import type { PlayResult } from '../../../shared/player'
 
 export interface Picking {
@@ -106,13 +107,14 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
   const play = async (media: Media, episode?: EpisodeRef): Promise<void> => {
     const source = plainStreamUrl(media.source)
     const { audio, subtitles } = media
-    const { history } = useLibrary.getState()
+    const { history, voices } = useLibrary.getState()
     const hash = torrentOf(source)
     const key = entryKey(item, episode)
     const saved = history[key]
     const last = lastEntry(history, item)
     const tracks = hash && last && torrentOf(last.source) === hash ? last.tracks : undefined
     const start = saved && !isFinished(saved) ? saved.position : 0
+    const intro = voices[card]?.intros ? undefined : animeEpisode(item, episode)
     load(hash, episode)
     const title = titleOf(item, episode)
     const result = await window.api.player.play({
@@ -127,6 +129,10 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     if (result === 'ok' || result === 'stalled') {
       const duration = saved?.duration ?? 0
       saveEntry({ item, episode, source, audio, subtitles, tracks, position: start, duration })
+      void intro?.then(
+        (found) => found && window.api.player.skipIntros(key, found.anime, found.number),
+        (e) => console.warn('AniSkip: серия не определилась', e)
+      )
     } else load(undefined)
     show(result === 'ok' ? null : { ...useWatching.getState().picking, episode, error: result })
   }

@@ -220,7 +220,8 @@
     "audio": "Audio",
     "subtitles": "Subtitles",
     "built-in": "As in the video",
-    "separate": "Separate file"
+    "separate": "Separate file",
+    "skip-intros": "Skip intros and endings"
   },
   "parser": {
     "title": "Find a torrent",

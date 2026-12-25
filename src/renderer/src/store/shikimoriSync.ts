@@ -27,6 +27,7 @@ import {
   entryKey,
   isFinished,
   isWatched,
+  type EpisodeRef,
   type History,
   type Season,
   type WatchedTitle
@@ -96,6 +97,23 @@ async function linksOf(item: CardItem, data: ContentDetails, anime: Anime[]): Pr
     seasons.push([season, parts])
   }
   return linkEpisodes(seasons)
+}
+
+export async function animeEpisode(
+  item: CardItem,
+  episode?: EpisodeRef
+): Promise<{ anime: number; number: number } | undefined> {
+  const { contentLanguage } = useSettings.getState()
+  if (!episode) return undefined
+  const data = await client.fetchQuery(detailsQuery(item.type, item.id, contentLanguage))
+  if (!data.japanese) return undefined
+  const links = await linksOf(item, data, await client.fetchQuery(animeQuery(data)))
+  const key = entryKey(item, episode)
+  for (const { anime, episodes } of links) {
+    const found = [...episodes].find(([, ref]) => entryKey(item, ref) === key)
+    if (found) return { anime: anime.id, number: found[0] }
+  }
+  return undefined
 }
 
 function watchedTo(history: History, item: CardItem, { episodes }: AnimeLink, after = 0): number {

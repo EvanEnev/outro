@@ -4,10 +4,18 @@ import { appendFileSync, closeSync, openSync, rmSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
 import { setTimeout as sleep } from 'timers/promises'
 import type { PlayRequest, PlayResult, Tracks } from '../../shared/player'
+import { getSkips, type Interval } from './aniskip'
 import { getConfig } from './config'
 import { listPlayers, prepare, type Launch, type Status } from './players'
 
-let current: { child: ChildProcess; socket?: string } | undefined
+interface Playing {
+  child: ChildProcess
+  key: string
+  socket?: string
+  anime?: { id: number; episode: number }
+}
+
+let current: Playing | undefined
 let fullscreen = false
 
 export const playerLog = join(app.getPath('userData'), 'player.log')
@@ -43,22 +51,29 @@ export function stopPlayer(): void {
   dropSocket(socket)
 }
 
+export function skipIntros(key: string, id: number, episode: number): void {
+  if (current?.key === key) current.anime = { id, episode }
+}
+
 type OnProgress = (position: number, duration: number, tracks?: Tracks) => void
 
 async function follow(
-  child: ChildProcess,
+  playing: Playing,
   read: NonNullable<Launch['read']>,
+  seek: Launch['seek'],
   start: number,
   onOpen: () => void,
   onProgress: OnProgress
 ): Promise<boolean> {
+  const { child } = playing
+  let skips: Interval[] = []
   let last: Status | undefined
   let reported: Status | undefined
   let reached = false
   let seen: Status | undefined
   let still = 0
   let ended = false
-  for (let lost = 0; current?.child === child && lost < 10;) {
+  for (let lost = 0; current === playing && lost < 10;) {
     const status = await read().catch(() => undefined)
     const exited = child.exitCode !== null || child.signalCode !== null
     lost = status || !exited ? 0 : lost + 1
@@ -74,6 +89,21 @@ async function follow(
         reported = last
         onProgress(last.position, last.duration, last.tracks)
       }
+    }
+
+    if (status && playing.anime) {
+      const { id, episode } = playing.anime
+      playing.anime = undefined
+      void getSkips(id, episode, status.duration).then(
+        (found) => (skips = found),
+        (e) => console.warn('[aniskip]', e)
+      )
+    }
+    const skip =
+      status && skips.find(([from, to]) => status.position >= from && status.position < to - END)
+    if (skip) {
+      skips = skips.filter((s) => s !== skip)
+      await seek?.(Math.min(skip[1], status.duration - END / 2)).catch(console.warn)
     }
 
     if (seen && seen.duration - seen.position < END) {
@@ -98,14 +128,15 @@ export async function play(
 ): Promise<PlayResult> {
   stopPlayer()
   const player = getConfig().playerPath || listPlayers()[0]?.path || 'mpv'
-  const { args, read, socket, confirms } = await prepare(player, request, fullscreen)
+  const { args, read, seek, socket, confirms } = await prepare(player, request, fullscreen)
   fullscreen = false
   const child = launch(player, args)
-  current = { child, socket }
+  const playing: Playing = { child, key: request.key, socket }
+  current = playing
 
   return new Promise((resolve) => {
     if (read) {
-      void follow(child, read, request.start, () => resolve('ok'), onProgress).then(
+      void follow(playing, read, seek, request.start, () => resolve('ok'), onProgress).then(
         (ended) => ended && onEnded()
       )
     }

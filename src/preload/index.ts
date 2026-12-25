@@ -39,6 +39,8 @@ export const api = {
     list: (): Promise<Player[]> => ipcRenderer.invoke('player:list'),
     play: (request: PlayRequest): Promise<PlayResult> => ipcRenderer.invoke('player:play', request),
     log: (): Promise<string> => ipcRenderer.invoke('player:log'),
+    skipIntros: (key: string, anime: number, episode: number): Promise<void> =>
+      ipcRenderer.invoke('player:skipIntros', key, anime, episode),
     onProgress: (
       cb: (key: string, position: number, duration: number, tracks?: Tracks) => void
     ): void => {

@@ -18,6 +18,7 @@ import TorrentStatus from '@renderer/components/details/TorrentStatus'
 import PlayerLog from '@renderer/components/global/PlayerLog'
 import { CardItem } from '@renderer/components/home/Top'
 import { Button } from '@renderer/components/ui/button'
+import { Checkbox } from '@renderer/components/ui/checkbox'
 import {
   Drawer,
   DrawerContent,
@@ -254,6 +255,15 @@ function Files({
           </div>
         ) : null
       )}
+      {item.anime && episode ? (
+        <label className="flex items-center justify-between gap-4">
+          {t('torrserver.skip-intros')}
+          <Checkbox
+            checked={!voices?.intros}
+            onCheckedChange={(skip) => setVoices(item, { intros: !skip })}
+          />
+        </label>
+      ) : null}
       {wanted || inside.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
           {inside.length > 1 ? (

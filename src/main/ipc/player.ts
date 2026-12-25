@@ -1,7 +1,7 @@
 import { dialog, ipcMain } from 'electron'
 import { readFile } from 'fs/promises'
 import { playRequestSchema, VIDEO_EXTENSIONS } from '../../shared/player'
-import { play, playerLog } from '../services/player'
+import { play, playerLog, skipIntros } from '../services/player'
 import { executable, listPlayers } from '../services/players'
 
 export function registerPlayerIpc(): void {
@@ -23,6 +23,10 @@ export function registerPlayerIpc(): void {
 
   ipcMain.handle('player:log', async () =>
     (await readFile(playerLog, 'utf8').catch(() => '')).slice(-20_000)
+  )
+
+  ipcMain.handle('player:skipIntros', (_e, key: string, anime: number, episode: number) =>
+    skipIntros(key, Number(anime), Number(episode))
   )
 
   ipcMain.handle('player:play', (e, request: unknown) => {

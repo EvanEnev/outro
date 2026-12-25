@@ -15,7 +15,7 @@ export interface TorrFile extends Named {
   subtitles?: Track[]
 }
 
-export type Voices = Partial<Record<'audio' | 'subtitles', string>>
+export type Voices = Partial<Record<'audio' | 'subtitles', string>> & { intros?: boolean }
 
 export function serverAddress(text: string): string | undefined {
   const url = text.includes('://') ? text : `https://${text}`
