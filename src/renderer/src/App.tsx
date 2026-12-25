@@ -2,6 +2,7 @@ import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react
 import Home from '@renderer/pages/Home'
 import { useLayoutEffect } from 'react'
 import Layout from '@renderer/components/global/layout'
+import { Toaster } from '@renderer/components/ui/toast'
 import Details from '@renderer/pages/Details'
 import Catalog from '@renderer/pages/Catalog'
 import Collections from '@renderer/pages/Collections'
@@ -58,6 +59,7 @@ function App(): React.JSX.Element {
         </Route>
       </Routes>
       <ScrollPosition />
+      <Toaster />
     </HashRouter>
   )
 }
