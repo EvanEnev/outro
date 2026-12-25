@@ -106,6 +106,8 @@
     "parts": "All parts in order",
     "rating": "My rating",
     "rate": "Rate",
+    "season-rating": "Season rating",
+    "rate-season": "Rate season",
     "no-rating": "Remove"
   },
   "about": {

@@ -31,7 +31,8 @@ import {
   partWith,
   period,
   progress,
-  scoreToSend
+  scoreToSend,
+  seasonOf
 } from './shikimori.ts'
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
 import { franchiseTitle, universeOf } from './collections.ts'
@@ -909,6 +910,15 @@ test('своя оценка не затирает чужую на Shikimori', ()
   assert.equal(scoreToSend(9, 8, 8, false), 9)
   assert.equal(scoreToSend(undefined, 8, 8, true), 0)
   assert.equal(scoreToSend(undefined, 7, undefined, true), undefined)
+})
+
+test('оценка сезона относится к аниме, только если оно целиком внутри сезона', () => {
+  const link = (...episodes) => ({ episodes: new Map(episodes.map((e, i) => [i + 1, e])) })
+  const ep = (season) => ({ season, episode: 1 })
+  assert.equal(seasonOf(link(ep(2), ep(2))), 2)
+  assert.equal(seasonOf(link(ep(0))), 0)
+  assert.equal(seasonOf(link(ep(1), ep(2))), undefined)
+  assert.equal(seasonOf(link(undefined)), undefined)
 })
 
 test('озвучка и субтитры отдельными файлами', () => {

@@ -125,6 +125,11 @@ export interface AnimeLink {
   episodes: Map<number, EpisodeRef | undefined>
 }
 
+export function seasonOf({ episodes }: AnimeLink): number | undefined {
+  const seasons = new Set([...episodes.values()].map((episode) => episode?.season))
+  return seasons.size === 1 ? [...seasons][0] : undefined
+}
+
 export function linkEpisodes(seasons: [Season, AnimePart[]][]): AnimeLink[] {
   const links = new Map<number, AnimeLink>()
   for (const [season, parts] of seasons) {

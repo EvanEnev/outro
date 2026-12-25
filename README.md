@@ -72,7 +72,7 @@ Any other player can be selected as a file in the settings.
 - Separate audio and subtitle files work in mpv, IINA, VLC, MPC and Haruna. IINA and MPC are untested.
 - Only mpv and IINA remember the track you picked in the player for the next episode.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.
-- Ratings are only sent: they are not loaded from Shikimori or Letterboxd.
+- Ratings are only sent: they are not loaded from Shikimori or Letterboxd. A season rating is sent to Shikimori if the season has its own page there.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
 - SOCKS proxies with a password are not supported; http and https ones are.
 - The Shikimori token is stored in a file only the owner can read, but it is not encrypted.

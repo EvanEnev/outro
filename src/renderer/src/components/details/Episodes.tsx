@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconCheck } from '@tabler/icons-react'
 import FadeImage from '@renderer/components/global/FadeImage'
+import Rating from '@renderer/components/details/Rating'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
 import LoadError from '@renderer/components/global/LoadError'
 import { CardItem } from '@renderer/components/home/Top'
@@ -17,9 +18,9 @@ import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useEpisodes } from '@renderer/hooks/useEpisodes'
 import { animeParts } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
-import { entryKey, formatDate, isWatched, type EpisodeRef } from '@renderer/lib/watch'
+import { cardKey, entryKey, formatDate, isWatched, type EpisodeRef } from '@renderer/lib/watch'
 import type { ContentDetails } from '@renderer/pages/Details'
-import { setWatched, useLibrary } from '@renderer/store/library'
+import { seasonKey, setWatched, useLibrary } from '@renderer/store/library'
 
 export default function Episodes({
   item,
@@ -39,7 +40,13 @@ export default function Episodes({
   const [season, setSeason] = useState(initialSeason)
   const current = seasons.find((s) => s.number === season) ?? seasons[0]
   const { data, isLoadingError, refetch } = useEpisodes(item.id, current)
-  const history = useLibrary((s) => s.history)
+  const { history, ratings } = useLibrary()
+  const rateable =
+    seasons.length > 1 &&
+    (ratings[seasonKey(item, season)] !== undefined ||
+      Object.values(history).some(
+        (e) => e.episode?.season === season && cardKey(e.item) === cardKey(item)
+      ))
   const items = seasons.map((s) => ({
     value: s.number,
     label: s.name ?? t('details.season-number', { number: s.number })
@@ -65,6 +72,7 @@ export default function Episodes({
             ))}
           </SelectContent>
         </Select>
+        {rateable ? <Rating item={item} season={season} /> : null}
         <ShikimoriStatus
           item={item}
           data={details}

@@ -15,6 +15,7 @@ import {
   merge,
   progress,
   scoreToSend,
+  seasonOf,
   type Anime,
   type AnimeLink,
   type AnimePart,
@@ -34,7 +35,7 @@ import {
 } from '@renderer/lib/watch'
 import type { ContentDetails } from '@renderer/pages/Details'
 import { files } from '@renderer/store/files'
-import { addFavorite, setWatchedAll, useLibrary } from '@renderer/store/library'
+import { addFavorite, seasonKey, setWatchedAll, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 
 interface SyncState {
@@ -159,10 +160,14 @@ async function syncTitle(item: CardItem, userId: number): Promise<void> {
     const favorite = useLibrary.getState().favorites.some((f) => cardKey(f) === cardKey(item))
     const planned = favorite && index === 0 && !rate && !seen && local < 0
     const next = planned ? { status: 'planned' as const, episodes: 0 } : push
-    const own = useLibrary.getState().ratings[cardKey(item)]
+    const { ratings } = useLibrary.getState()
+    const season = seasonOf(link)
+    const seasonal = season === undefined ? undefined : ratings[seasonKey(item, season)]
+    const own = seasonal ?? ratings[cardKey(item)]
+    const rivals = seasonal ? links.filter((l) => seasonOf(l) === season) : links
     const theirs = rate?.score ?? 0
     const score =
-      rate || next ? scoreToSend(own, theirs, known?.score, links.length === 1) : undefined
+      rate || next ? scoreToSend(own, theirs, known?.score, rivals.length === 1) : undefined
     const change =
       next || score !== undefined ? { ...next, ...(score !== undefined && { score }) } : null
     const saved = change ? await saveRate(userId, anime.id, rate, change) : rate

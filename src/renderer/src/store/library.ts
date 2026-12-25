@@ -98,11 +98,11 @@ export function setVoices(item: CardItem, patch: Voices): void {
   }))
 }
 
-export function setRating(item: CardItem, rating: number | null): void {
+export function setRating(key: string, rating: number | null): void {
   useLibrary.setState(({ ratings }) => {
     const next = { ...ratings }
-    if (rating) next[cardKey(item)] = rating
-    else delete next[cardKey(item)]
+    if (rating) next[key] = rating
+    else delete next[key]
     return { ratings: next }
   })
 }
