@@ -126,6 +126,7 @@
   "error": {
     "load": "Could not load data",
     "retry": "Retry",
+    "proxy": "Set up a proxy",
     "crash": "Something broke",
     "crash-hint": "Your favorites and history are safe. If it happens again, report it and attach the text below.",
     "restart": "Restart"
