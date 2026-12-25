@@ -1,0 +1,37 @@
+name: Bug report · Сообщить об ошибке
+description: English or Russian, whichever is easier · На русском или английском, как удобнее
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened · Что случилось
+      description: What you did, what you expected and what you got · Что делали, чего ждали и что вышло
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System · Система
+      options: [Linux, Windows, macOS]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Outro version · Версия Outro
+      description: It is in the installer file name · Она есть в названии установщика
+      placeholder: 1.0.0-beta.0
+    validations:
+      required: true
+  - type: input
+    id: player
+    attributes:
+      label: Player · Плеер
+      placeholder: mpv, VLC, Haruna…
+  - type: textarea
+    id: log
+    attributes:
+      label: Player log · Лог плеера
+      description: If the problem is with playback. It is in Settings → Player. Remove private links and server addresses first · Если дело в просмотре. Он в разделе Настройки → Плеер. Сначала уберите личные ссылки и адреса серверов
+      render: text
