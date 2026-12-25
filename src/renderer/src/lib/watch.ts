@@ -45,6 +45,17 @@ export const watchDates = (e: WatchEntry): number[] | undefined =>
 
 export const isWatched = (e: WatchEntry): boolean => watchDates(e) !== undefined
 
+export const allWatched = (
+  history: History,
+  item: CardItem,
+  episodes: (EpisodeRef | undefined)[]
+): boolean =>
+  episodes.length > 0 &&
+  episodes.every((ref) => {
+    const entry = history[entryKey(item, ref)]
+    return entry !== undefined && isWatched(entry)
+  })
+
 export function withProgress(
   entry: WatchEntry,
   position: number,

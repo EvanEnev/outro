@@ -152,7 +152,8 @@
       "spring": "Spring",
       "summer": "Summer",
       "fall": "Fall"
-    }
+    },
+    "hide-watched": "Hide watched"
   },
   "favorites": {
     "empty": "Titles you add to favorites will appear here"

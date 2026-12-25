@@ -1,4 +1,4 @@
-import { IconDeviceTv, IconLayoutGrid, IconMovie } from '@tabler/icons-react'
+import { IconDeviceTv, IconEyeOff, IconLayoutGrid, IconMovie } from '@tabler/icons-react'
 import { useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +14,14 @@ import {
   SelectTrigger,
   SelectValue
 } from '@renderer/components/ui/select'
+import { Toggle } from '@renderer/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { useCatalog, useGenres, useStudio } from '@renderer/hooks/useCatalog'
+import { useWatchedKeys } from '@renderer/hooks/useWatchedKeys'
 import { THEMES, type Theme } from '@renderer/lib/collections'
 import { SEASONS } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
+import { cardKey } from '@renderer/lib/watch'
 
 export default function Catalog({
   type: section,
@@ -42,6 +45,9 @@ export default function Catalog({
   const type = (mixed && chosen) || (top ? undefined : section)
   const season = top ? SEASONS.find((s) => s === params.get('season')) : undefined
   const query = useCatalog(type, { genre, year, season, sort, anime, studio, keyword })
+  const fresh = params.has('fresh')
+  const watched = useWatchedKeys((fresh && query.data) || [])
+  const items = fresh ? query.data?.filter((item) => !watched.has(cardKey(item))) : query.data
   const { data: genres = [] } = useGenres(top ? 'anime' : (type ?? section))
 
   const yearInput = useRef<HTMLInputElement>(null)
@@ -173,11 +179,19 @@ export default function Catalog({
             if (value === '' || value.length === 4) setFilters({ year: value })
           }}
         />
+        <Toggle
+          variant="outline"
+          pressed={fresh}
+          onPressedChange={(pressed) => setFilters({ fresh: pressed ? '1' : null })}
+        >
+          <IconEyeOff />
+          {t('catalog.hide-watched')}
+        </Toggle>
       </div>
-      {query.data?.length === 0 ? (
+      {items?.length === 0 && !query.hasNextPage ? (
         <p className="px-12">{t('catalog.empty')}</p>
       ) : (
-        <Top grid query={query} />
+        <Top grid query={{ ...query, data: items }} />
       )}
     </div>
   )

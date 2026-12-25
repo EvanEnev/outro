@@ -6,6 +6,7 @@ import LoadError from '@renderer/components/global/LoadError'
 import ItemCard from '@renderer/components/home/ItemCard'
 import { Button } from '@renderer/components/ui/button'
 import { ScrollArea, ScrollBar } from '@renderer/components/ui/scroll-area'
+import { useWatchedKeys } from '@renderer/hooks/useWatchedKeys'
 import { cardKey } from '@renderer/lib/watch'
 
 export interface CardItem {
@@ -30,6 +31,7 @@ interface TopProps {
     fetchNextPage?: (options?: { cancelRefetch: boolean }) => unknown
   }
   grid?: boolean
+  marks?: boolean
   onRemove?: (item: CardItem) => void
 }
 
@@ -73,6 +75,7 @@ export default function Top({
   to,
   query,
   grid = false,
+  marks = true,
   onRemove
 }: TopProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -83,12 +86,18 @@ export default function Top({
     viewport?.scrollBy({ left: direction * viewport.clientWidth * 0.8, behavior: 'smooth' })
   }
 
+  const watched = useWatchedKeys((marks && !onRemove && query.data) || [])
   const items: (CardItem | undefined)[] = [
     ...(query.data ?? []),
     ...Array(!query.data || query.isFetchingNextPage ? 12 : 0).fill(undefined)
   ]
   const cards = items.map((item, i) => (
-    <ItemCard data={item} key={item ? cardKey(item) : i} onRemove={onRemove} />
+    <ItemCard
+      data={item}
+      key={item ? cardKey(item) : i}
+      watched={marks && !onRemove && item && watched.has(cardKey(item))}
+      onRemove={onRemove}
+    />
   ))
 
   if (grid) {

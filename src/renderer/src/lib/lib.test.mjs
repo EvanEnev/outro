@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   absoluteNumber,
+  allWatched,
   continueWatching,
   formatTime,
   fullYears,
@@ -883,4 +884,12 @@ test('franchiseTitle: убирает только приписку «Колле�
 test('вселенная фильма по ключевым словам', () => {
   assert.equal(universeOf([{ id: 1 }, { id: 180547 }]), 'marvel')
   assert.equal(universeOf([{ id: 1 }]), null)
+})
+
+test('просмотрено целиком: нужны все вышедшие серии', () => {
+  const refs = [1, 2].map((episode) => ({ season: 1, episode }))
+  const first = { 'tv-1-s1e1': entry(show, 95, 1, refs[0]) }
+  assert.equal(allWatched(first, show, refs), false)
+  assert.equal(allWatched({ ...first, 'tv-1-s1e2': entry(show, 95, 1, refs[1]) }, show, refs), true)
+  assert.equal(allWatched({}, show, []), false)
 })

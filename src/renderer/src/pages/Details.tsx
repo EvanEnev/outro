@@ -17,11 +17,11 @@ import { Button } from '@renderer/components/ui/button'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import {
   airedEpisodes,
+  allWatched,
   cardKey,
   entryKey,
   formatTime,
   isFinished,
-  isWatched,
   lastEntry,
   nextEpisode,
   type Season
@@ -137,12 +137,7 @@ function Title({
   const resumeAt = entry && !isFinished(entry) ? entry.position : 0
 
   const all = type === 'tv' ? airedEpisodes(data.seasons) : [undefined]
-  const watched =
-    all.length > 0 &&
-    all.every((ref) => {
-      const e = history[entryKey(item, ref)]
-      return e !== undefined && isWatched(e)
-    })
+  const watched = allWatched(history, item, all)
   const watchedLabel = type === 'tv' ? 'details.watched-all' : 'details.watched'
   const [asked, setAsked] = useState(false)
   const clearing = asked && watched

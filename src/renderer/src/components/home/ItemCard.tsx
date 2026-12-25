@@ -1,4 +1,4 @@
-import { IconMovie, IconX } from '@tabler/icons-react'
+import { IconCheck, IconMovie, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import FadeImage from '@renderer/components/global/FadeImage'
 import { CardItem } from '@renderer/components/home/Top'
@@ -11,9 +11,11 @@ import { useLibrary } from '@renderer/store/library'
 
 export default function ItemCard({
   data,
+  watched = false,
   onRemove
 }: {
   data?: CardItem
+  watched?: boolean
   onRemove?: (item: CardItem) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
@@ -41,6 +43,16 @@ export default function ItemCard({
             <IconMovie className="text-muted-foreground absolute inset-0 m-auto size-10" />
           )}
           <WatchProgress entry={last} />
+          {watched ? (
+            <span
+              role="img"
+              aria-label={t('details.watched')}
+              title={t('details.watched')}
+              className="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-black/70 text-yellow-400"
+            >
+              <IconCheck className="size-4" />
+            </span>
+          ) : null}
         </div>
         <span className="line-clamp-2 font-medium">{data.title}</span>
         {data.subtitle ? (
