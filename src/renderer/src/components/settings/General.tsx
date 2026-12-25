@@ -77,7 +77,12 @@ function LanguageField({
 export default function General(): React.JSX.Element {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const { language, contentLanguage, proxy } = useSettings()
+  const { language, contentLanguage, proxy, proxyLogin, proxyPassword } = useSettings()
+
+  const saveProxy = async (patch: Partial<Config>): Promise<void> => {
+    await updateSettings(patch)
+    await queryClient.invalidateQueries()
+  }
 
   return (
     <>
@@ -112,13 +117,40 @@ export default function General(): React.JSX.Element {
           pattern="(https?|socks[45])://[^\s:@\/]+:\d+/?"
           placeholder="socks5://127.0.0.1:1080"
           rule={t('settings.proxy-rule')}
-          onSave={async (url) => {
-            await updateSettings({ proxy: url })
-            await queryClient.invalidateQueries()
+          onSave={(url) => {
+            const sameHost = url && proxy && new URL(url).hostname === new URL(proxy).hostname
+            void saveProxy({ proxy: url, ...(!sameHost && { proxyLogin: '', proxyPassword: '' }) })
           }}
         />
         <FieldDescription>{t('settings.proxy-hint')}</FieldDescription>
       </Field>
+      {/^https?:/.test(proxy) ? (
+        <div className="grid grid-cols-2 gap-4">
+          <Field>
+            <SettingLabel field="proxyLogin" htmlFor="proxy-login">
+              {t('settings.login')}
+            </SettingLabel>
+            <SavedInput
+              key={proxyLogin}
+              id="proxy-login"
+              value={proxyLogin}
+              onSave={(login) => void saveProxy({ proxyLogin: login })}
+            />
+          </Field>
+          <Field>
+            <SettingLabel field="proxyPassword" htmlFor="proxy-password">
+              {t('settings.password')}
+            </SettingLabel>
+            <SavedInput
+              key={proxyPassword}
+              id="proxy-password"
+              type="password"
+              value={proxyPassword}
+              onSave={(password) => void saveProxy({ proxyPassword: password })}
+            />
+          </Field>
+        </div>
+      ) : null}
       <FieldDescription>
         <Trans
           i18nKey="settings.sources"

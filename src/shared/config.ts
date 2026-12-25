@@ -12,7 +12,9 @@ export const configSchema = z.object({
   parserUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).catch(''),
   parserKey: z.string().catch(''),
   shikimoriSync: z.boolean().catch(true),
-  proxy: z.union([z.literal(''), z.url({ protocol: /^(https?|socks[45])$/ })]).catch('')
+  proxy: z.union([z.literal(''), z.url({ protocol: /^(https?|socks[45])$/ })]).catch(''),
+  proxyLogin: z.string().catch(''),
+  proxyPassword: z.string().catch('')
 })
 
 export type Config = z.infer<typeof configSchema>

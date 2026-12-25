@@ -11,7 +11,7 @@ import { registerShikimoriIpc } from './ipc/shikimori'
 import { registerStoreIpc } from './ipc/store'
 import { registerTorrServerIpc } from './ipc/torrserver'
 import { stopPlayer } from './services/player'
-import { applyProxy } from './services/proxy'
+import { answerProxyLogin, applyProxy } from './services/proxy'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -68,6 +68,7 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  answerProxyLogin()
   await applyProxy()
   createWindow()
   if (app.isPackaged) autoUpdater.checkForUpdatesAndNotify().catch(console.error)

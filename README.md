@@ -71,7 +71,7 @@ Any other player can be selected as a file in the settings.
 - On macOS the app does not update itself.
 - The next episode starts automatically only while the page of that series is open.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
-- The proxy setting does not support proxies with a password.
+- SOCKS proxies with a password are not supported; http and https ones are.
 - The Shikimori token is stored in a file only the owner can read, but it is not encrypted.
 - When a season is split into parts on Shikimori, the second part is picked up only after its page has been opened.
 

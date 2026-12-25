@@ -9,7 +9,7 @@ export function registerConfigIpc(): void {
   ipcMain.handle('config:set', async (_e, patch: unknown) => {
     const valid = configSchema.partial().parse(patch)
     const next = patchConfig(valid)
-    if (valid.proxy !== undefined) await applyProxy()
+    if (Object.keys(valid).some((field) => field.startsWith('proxy'))) await applyProxy()
     BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('config:changed', next))
     return next
   })
