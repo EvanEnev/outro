@@ -20,7 +20,7 @@ body:
     id: version
     attributes:
       label: Outro version · Версия Outro
-      description: It is in the installer file name · Она есть в названии установщика
+      description: It is at the bottom of Settings → General · Она внизу раздела Настройки → Общие
       placeholder: 1.0.0-beta.0
     validations:
       required: true

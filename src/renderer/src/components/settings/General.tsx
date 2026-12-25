@@ -13,9 +13,13 @@ import {
 } from '@renderer/components/ui/combobox'
 import { Field, FieldDescription } from '@renderer/components/ui/field'
 import { updateSettings, useSettings } from '@renderer/store/settings'
+import { version } from '../../../../../package.json'
 import { ANIME_IDS_URL } from '../../../../shared/anime'
 import type { Config } from '../../../../shared/config'
 import languages from '../../../../shared/language-names.json'
+import { RELEASES_URL } from '../../../../shared/updates'
+
+const isMac = window.electron.process.platform === 'darwin'
 
 const languagesMap = {
   'ru-RU': 'Русский',
@@ -155,6 +159,13 @@ export default function General(): React.JSX.Element {
         <Trans
           i18nKey="settings.sources"
           components={{ a: <a href={ANIME_IDS_URL} target="_blank" rel="noreferrer" /> }}
+        />
+      </FieldDescription>
+      <FieldDescription>
+        Outro {version}.{' '}
+        <Trans
+          i18nKey={isMac ? 'settings.updates-mac' : 'settings.updates'}
+          components={{ a: <a href={RELEASES_URL} target="_blank" rel="noreferrer" /> }}
         />
       </FieldDescription>
     </>

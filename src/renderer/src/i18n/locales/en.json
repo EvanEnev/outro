@@ -78,6 +78,8 @@
     "login": "Login",
     "password": "Password",
     "sources": "Movies and series come from TMDB, MyAnimeList tops from Shikimori. The <a>Fribb/anime-lists</a> table, licensed under ODbL, helps match anime with TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "updates": "Updates install by themselves when you close the app. All versions are on the <a>releases page</a>.",
+    "updates-mac": "When a new version is out, an Update button appears at the top. On macOS it only downloads the installer, and you install it yourself. All versions are on the <a>releases page</a>.",
     "autoNext": "Play the next episode",
     "autoNext-hint": "When an episode ends, the next one opens by itself. It starts loading in advance, during the last minutes."
   },
