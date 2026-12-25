@@ -16,6 +16,7 @@ import {
 } from '@renderer/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { useCatalog, useGenres, useStudio } from '@renderer/hooks/useCatalog'
+import { THEMES, type Theme } from '@renderer/lib/collections'
 import { SEASONS } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
 
@@ -28,9 +29,10 @@ export default function Catalog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const { id: studio } = useParams()
+  const { id: studio, theme } = useParams() as { id?: string; theme?: Theme }
   const { data: studioName } = useStudio(studio)
-  const mixed = anime || studio !== undefined
+  const keyword = theme && THEMES[theme].keyword
+  const mixed = anime || studio !== undefined || theme !== undefined
   const chosen = (['movie', 'tv'] as const).find((k) => k === params.get('type'))
   const genre = params.get('genre') ?? undefined
   const year = params.get('year') ?? undefined
@@ -39,7 +41,7 @@ export default function Catalog({
   const top = isTop(sort)
   const type = (mixed && chosen) || (top ? undefined : section)
   const season = top ? SEASONS.find((s) => s === params.get('season')) : undefined
-  const query = useCatalog(type, { genre, year, season, sort, anime, studio })
+  const query = useCatalog(type, { genre, year, season, sort, anime, studio, keyword })
   const { data: genres = [] } = useGenres(top ? 'anime' : (type ?? section))
 
   const yearInput = useRef<HTMLInputElement>(null)
@@ -73,7 +75,11 @@ export default function Catalog({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3 px-12">
         <h1 className={cn('page-title', !mixed && 'mr-auto')}>
-          {studio ? studioName : t(anime ? 'nav.anime' : type === 'tv' ? 'nav.tv' : 'nav.movies')}
+          {theme
+            ? t(`collections.theme.${theme}`)
+            : studio
+              ? studioName
+              : t(anime ? 'nav.anime' : type === 'tv' ? 'nav.tv' : 'nav.movies')}
         </h1>
         {mixed ? (
           <ToggleGroup

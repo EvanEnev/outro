@@ -18,7 +18,7 @@ export interface WatchEntry {
 
 export type History = Record<string, WatchEntry>
 
-export const cardKey = (item: Pick<CardItem, 'type' | 'id'>): string => `${item.type}-${item.id}`
+export const cardKey = (item: { type: string; id: number }): string => `${item.type}-${item.id}`
 
 export const entryKey = (item: CardItem, ep?: EpisodeRef): string =>
   ep ? `${cardKey(item)}-s${ep.season}e${ep.episode}` : cardKey(item)

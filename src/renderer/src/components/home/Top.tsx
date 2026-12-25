@@ -31,7 +31,11 @@ interface TopProps {
   onRemove?: (item: CardItem) => void
 }
 
-function More({ query }: Pick<TopProps, 'query'>): React.JSX.Element {
+export function More({
+  query
+}: {
+  query: Omit<TopProps['query'], 'data'> & { data?: unknown[] }
+}): React.JSX.Element {
   const { t } = useTranslation()
   const button = useRef<HTMLButtonElement>(null)
   const load = useEffectEvent(() => query.fetchNextPage?.({ cancelRefetch: false }))

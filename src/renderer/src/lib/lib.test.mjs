@@ -32,6 +32,7 @@ import {
   progress
 } from './shikimori.ts'
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
+import { franchiseTitle } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import {
   isTorrentLink,
@@ -858,4 +859,23 @@ test('insertAfter: похожее встаёт за карточкой на эк
   const ids = (items) => items.map((i) => i.id)
   assert.deepEqual(ids(insertAfter([film(1), film(2)], film(1), [film(3)])), [1, 3, 2])
   assert.deepEqual(ids(insertAfter([film(1)], { ...film(1), type: 'tv' }, [film(3)])), [1])
+})
+
+test('franchiseTitle: убирает только приписку «Коллекция» в конце', () => {
+  assert.deepEqual(
+    [
+      'Матрица (Коллекция)',
+      'Планета обезьян (Перезапуск) | (Коллекция)',
+      'The Matrix Collection',
+      'Collection',
+      'Aile Arasında Koleksiyonu'
+    ].map(franchiseTitle),
+    [
+      'Матрица',
+      'Планета обезьян (Перезапуск)',
+      'The Matrix',
+      'Collection',
+      'Aile Arasında Koleksiyonu'
+    ]
+  )
 })

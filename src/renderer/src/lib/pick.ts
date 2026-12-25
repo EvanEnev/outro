@@ -4,20 +4,7 @@ type Kind = CardItem['type']
 
 export const QUESTIONS = ['type', 'mood', 'time', 'age', 'fame'] as const
 export type Question = (typeof QUESTIONS)[number]
-export type Answers = Partial<Record<Question | 'collection', string>>
-
-export const COLLECTIONS = {
-  loop: { keyword: '10854', image: '/4V1yIoAKPMRQwGBaSses8Bp2nsi.jpg' },
-  heist: { keyword: '10051', image: '/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg' },
-  ruins: { keyword: '4458', image: '/uT895WNwm0aIJRtGizcQhrejWUo.jpg' },
-  cyberpunk: { keyword: '12190', image: '/bFrAd2tAgmuS81EOSrNobqZ0eks.jpg' },
-  real: { keyword: '9672', image: '/sCzcYW9h55WcesOqA12cgEr9Exw.jpg' },
-  space: { keyword: '161176', image: '/zqkmTXzjkAgXmEWLRsY4UpTWCeo.jpg' },
-  detective: { keyword: '12570', image: '/iWak7wT0j6ycCc8lKr4NBz9c7n5.jpg' },
-  survival: { keyword: '10349', image: '/lzMS0CI3FLQYC5EgJoWeIaEt0lm.jpg' },
-  isekai: { keyword: '237451', image: '/wJi7fRmHw0wRMldUY28sSzXpp4G.jpg' }
-}
-export type Collection = keyof typeof COLLECTIONS
+export type Answers = Partial<Record<Question, string>>
 
 const ANSWERS = {
   type: ['movie', 'tv', 'anime'],
@@ -85,7 +72,7 @@ const ANIME = '210024'
 const day = (date: Date): string => date.toISOString().slice(0, 10)
 
 export function filtersFor(
-  { type, mood, time, age, fame, collection }: Answers,
+  { type, mood, time, age, fame }: Answers,
   now = new Date()
 ): Partial<Record<Kind, Filter>> {
   const recent = new Date(now)
@@ -112,7 +99,6 @@ export function filtersFor(
       ...length[kind],
       with_genres: genres,
       without_genres: [NEVER[kind], others].filter(Boolean).join(),
-      with_keywords: COLLECTIONS[collection as Collection]?.keyword,
       ...(type === 'anime' && { with_keywords: ANIME, with_original_language: 'ja' }),
       ...((type === 'movie' || type === 'tv') && { without_keywords: ANIME }),
       ...(fame === 'known' && { sort_by: 'vote_count.desc', 'vote_count.gte': known }),

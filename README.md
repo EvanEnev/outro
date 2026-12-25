@@ -20,7 +20,8 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 
 - **One catalog.** Movies, series and anime from TMDB with cast, crew, seasons and episodes, in English and Russian.
 - **Your player.** The app finds the players you have, remembers where you stopped and starts the next episode.
-- **What to watch.** Five questions, swipe cards and themed collections that end with three options for tonight.
+- **What to watch.** Five questions and swipe cards that end with three options for tonight.
+- **Collections.** Themes from Christmas to cyberpunk and film series, with search.
 - **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
 - **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
 - **Sync.** Two-way with Shikimori; import from and export to Letterboxd.

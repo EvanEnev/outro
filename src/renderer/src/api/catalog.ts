@@ -13,6 +13,7 @@ export interface Filters extends Omit<TopFilters, 'type'> {
   sort: Sort
   anime?: boolean
   studio?: string
+  keyword?: string
 }
 
 const SORT_BY = { popular: 'popularity.desc', rating: 'vote_average.desc' } as const
@@ -21,7 +22,7 @@ const MIN_VOTES = { popular: undefined, rating: 300, new: 10 }
 
 export async function discover(
   type: CardItem['type'] | undefined,
-  { genre, year, season, sort, anime, studio }: Filters,
+  { genre, year, season, sort, anime, studio, keyword }: Filters,
   page: number,
   language: Config['contentLanguage']
 ): Promise<Page> {
@@ -34,6 +35,7 @@ export async function discover(
     with_genres: [anime && ANIMATION, genre].filter(Boolean).join(',') || undefined,
     with_original_language: anime ? 'ja' : undefined,
     with_companies: studio,
+    with_keywords: keyword,
     'vote_count.gte': everything ? undefined : (MIN_VOTES[sort] ?? (anime ? 50 : undefined))
   }
   const released = sort === 'new' && !everything ? new Date().toISOString().slice(0, 10) : undefined

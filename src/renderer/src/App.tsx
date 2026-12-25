@@ -4,6 +4,8 @@ import { useLayoutEffect } from 'react'
 import Layout from '@renderer/components/global/layout'
 import Details from '@renderer/pages/Details'
 import Catalog from '@renderer/pages/Catalog'
+import Collections from '@renderer/pages/Collections'
+import Franchise from '@renderer/pages/Franchise'
 import Favorites from '@renderer/pages/Favorites'
 import Watched from '@renderer/pages/Watched'
 import Settings from '@renderer/pages/Settings'
@@ -48,6 +50,9 @@ function App(): React.JSX.Element {
           <Route path="/tv/:id" element={<Details type="tv" />} />
           <Route path="/person/:id" element={<Person />} />
           <Route path="/studio/:id" element={<Catalog type="movie" />} />
+          <Route path="/collections" element={<Collections />} />
+          <Route path="/theme/:theme" element={<Catalog type="movie" />} />
+          <Route path="/franchise/:id" element={<Franchise />} />
           <Route path="/settings/:section?" element={<Settings />} />
           <Route path="*" element={<NotFound />} />
         </Route>

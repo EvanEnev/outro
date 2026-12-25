@@ -5,6 +5,7 @@ import {
   IconDeviceTv,
   IconEyeCheck,
   IconHome,
+  IconLayoutCollage,
   IconMovie,
   IconSettings,
   IconTorii
@@ -23,6 +24,7 @@ const links = [
   { to: '/movies', key: 'nav.movies', Icon: IconMovie },
   { to: '/tv', key: 'nav.tv', Icon: IconDeviceTv },
   { to: '/anime', key: 'nav.anime', Icon: IconTorii },
+  { to: '/collections', key: 'nav.collections', Icon: IconLayoutCollage },
   { to: '/favorites', key: 'nav.favorites', Icon: IconBookmark },
   { to: '/watched', key: 'nav.watched', Icon: IconEyeCheck }
 ] as const
@@ -57,9 +59,10 @@ export default function Layout(): React.JSX.Element {
               key={to}
               to={to}
               end
+              title={t(key)}
               className={({ isActive }) =>
                 cn(
-                  'focus-visible:ring-ring relative flex h-9 items-center gap-1.5 rounded-full px-2 text-[0.9375rem] font-semibold transition-colors outline-none focus-visible:ring-3 lg:px-4',
+                  'focus-visible:ring-ring relative flex h-9 items-center gap-1.5 rounded-full px-2 text-[0.9375rem] font-semibold transition-colors outline-none focus-visible:ring-3 min-[1200px]:px-4',
                   isActive ? 'text-foreground' : 'text-foreground/70 hover:text-foreground'
                 )
               }
@@ -69,8 +72,8 @@ export default function Layout(): React.JSX.Element {
                   {isActive ? (
                     <span className="bg-foreground/15 absolute inset-0 rounded-full [view-transition-name:nav-active]" />
                   ) : null}
-                  <Icon className="hidden size-4.5 min-[1200px]:block" />
-                  {t(key)}
+                  <Icon className="size-4.5 min-[960px]:hidden min-[1400px]:block" />
+                  <span className="sr-only min-[960px]:not-sr-only">{t(key)}</span>
                 </>
               )}
             </NavLink>

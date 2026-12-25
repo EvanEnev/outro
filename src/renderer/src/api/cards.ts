@@ -6,8 +6,8 @@ export const ANIMATION = 16
 const isAnime = (r: { original_language?: string; genre_ids?: number[] }): boolean =>
   r.original_language === 'ja' && !!r.genre_ids?.includes(ANIMATION)
 
-export interface Page {
-  items: CardItem[]
+export interface Page<T = CardItem> {
+  items: T[]
   totalPages: number
 }
 

@@ -20,14 +20,7 @@ import { Button } from '@renderer/components/ui/button'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { detailsQuery } from '@renderer/hooks/useDetails'
 import { deckKey, known, useDeck } from '@renderer/hooks/usePick'
-import {
-  insertAfter,
-  QUESTIONS,
-  rightLength,
-  type Answers,
-  type Collection,
-  type Option
-} from '@renderer/lib/pick'
+import { insertAfter, QUESTIONS, rightLength, type Answers, type Option } from '@renderer/lib/pick'
 import { cardKey } from '@renderer/lib/watch'
 import type { ContentDetails } from '@renderer/pages/Details'
 import { useLibrary } from '@renderer/store/library'
@@ -109,7 +102,7 @@ function Deck({ answers }: { answers: Answers }): React.JSX.Element {
     ).finished
     flying.current = false
     choose(current, choice, data.seasons)
-    if (choice === 'yes' && !answers.collection) refine(current).catch(console.error)
+    if (choice === 'yes') refine(current).catch(console.error)
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
@@ -168,13 +161,7 @@ function Deck({ answers }: { answers: Answers }): React.JSX.Element {
               {t(`pick.answer.${answers[question] as Option}`)}
             </Button>
           ))}
-          {given.length ? null : (
-            <span className="section-title">
-              {answers.collection
-                ? t(`pick.collection.${answers.collection as Collection}`)
-                : t('pick.cards')}
-            </span>
-          )}
+          {given.length ? null : <span className="section-title">{t('pick.cards')}</span>}
         </div>
         <div className="flex shrink-0 items-center gap-2.5">
           <span className="text-foreground/70">{t('pick.tonight')}</span>

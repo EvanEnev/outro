@@ -2,9 +2,6 @@ import { useEffect } from 'react'
 import { IconCards, IconMessageQuestion } from '@tabler/icons-react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { imageUrl } from '@renderer/api/images'
-import FadeImage from '@renderer/components/global/FadeImage'
-import { COLLECTIONS, type Collection } from '@renderer/lib/pick'
 import { startOver } from '@renderer/store/pick'
 
 const WAYS = [
@@ -34,26 +31,6 @@ export default function Pick(): React.JSX.Element {
           </Link>
         ))}
       </div>
-      <section className="flex flex-col gap-4">
-        <h2 className="section-title">{t('pick.collections')}</h2>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(--spacing(52),1fr))] gap-5">
-          {(Object.keys(COLLECTIONS) as Collection[]).map((name) => (
-            <Link
-              key={name}
-              to={`/pick/cards?collection=${name}`}
-              className="group/card focus-visible:ring-foreground bg-card relative aspect-2/1 overflow-hidden rounded-lg ring-2 ring-transparent transition-shadow outline-none"
-            >
-              <FadeImage
-                src={imageUrl(COLLECTIONS[name].image, 'w780')!}
-                className="size-full object-cover brightness-60 transition-[opacity,filter] group-hover/card:brightness-90"
-              />
-              <span className="font-heading absolute inset-x-4 bottom-3 text-lg leading-tight font-semibold text-balance text-shadow-lg/60">
-                {t(`pick.collection.${name}`)}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }

@@ -69,7 +69,7 @@ export default function SearchBox(): React.JSX.Element {
         />
         <InputGroupAddon
           align="inline-end"
-          className="text-foreground/70 hidden pr-3 font-normal group-has-[input:not(:placeholder-shown)]/input-group:hidden lg:flex"
+          className="text-foreground/70 hidden pr-3 font-normal group-has-[input:not(:placeholder-shown)]/input-group:hidden min-[1200px]:flex"
         >
           {shortcut}
         </InputGroupAddon>
