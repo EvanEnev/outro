@@ -37,6 +37,7 @@ import {
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
+import { configFor } from '../../../shared/config.ts'
 import {
   chosenTracks,
   isTorrentLink,
@@ -954,4 +955,16 @@ test('раздача из ссылки TorrServer', () => {
   const hash = 'a'.repeat(40)
   assert.equal(torrentOf(`http://x:5665/stream/a.mkv?link=${hash}&index=1&play`), hash)
   assert.equal(torrentOf('/home/a.mkv'), undefined)
+})
+
+test('язык первого запуска берётся из системы', () => {
+  const languages = (locale) => {
+    const { language, contentLanguage } = configFor(locale)
+    return [language, contentLanguage]
+  }
+  assert.deepEqual(languages('ru'), ['ru-RU', 'ru-RU'])
+  assert.deepEqual(languages('ru-UA'), ['ru-RU', 'ru-RU'])
+  assert.deepEqual(languages('de-DE'), ['en-US', 'de-DE'])
+  assert.deepEqual(languages('run-BI'), ['en-US', 'en-US'])
+  assert.deepEqual(languages(''), ['en-US', 'en-US'])
 })

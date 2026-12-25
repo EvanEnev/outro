@@ -20,3 +20,8 @@ export const configSchema = z.object({
 
 export type Config = z.infer<typeof configSchema>
 export const defaultConfig: Config = configSchema.parse({})
+
+export function configFor(locale: string): Config {
+  const language = /^ru\b/i.test(locale) ? 'ru-RU' : locale
+  return configSchema.parse({ language, contentLanguage: language })
+}
