@@ -2,19 +2,16 @@ import { IconCheck, IconLogin2, IconLogout } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import SettingLabel from '@renderer/components/settings/SettingLabel'
+import SwitchField from '@renderer/components/settings/SwitchField'
 import { Button } from '@renderer/components/ui/button'
-import { Checkbox } from '@renderer/components/ui/checkbox'
-import { Field, FieldContent, FieldDescription } from '@renderer/components/ui/field'
+import { Field, FieldDescription } from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
 import { useMe } from '@renderer/hooks/useShikimori'
-import { updateSettings, useSettings } from '@renderer/store/settings'
 import { requestSync } from '@renderer/store/shikimoriSync'
 
 export default function Shikimori(): React.JSX.Element {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const shikimoriSync = useSettings((s) => s.shikimoriSync)
   const { data: me } = useMe()
   const [step, setStep] = useState<'start' | 'code' | 'checking' | 'failed'>('start')
 
@@ -37,19 +34,11 @@ export default function Shikimori(): React.JSX.Element {
             {t('shikimori.sign-out')}
           </Button>
         </div>
-        <Field orientation="horizontal">
-          <Checkbox
-            id="shikimori-sync"
-            checked={shikimoriSync}
-            onCheckedChange={(checked) => updateSettings({ shikimoriSync: checked })}
-          />
-          <FieldContent>
-            <SettingLabel field="shikimoriSync" htmlFor="shikimori-sync">
-              {t('shikimori.sync')}
-            </SettingLabel>
-            <FieldDescription>{t('shikimori.sync-hint')}</FieldDescription>
-          </FieldContent>
-        </Field>
+        <SwitchField
+          field="shikimoriSync"
+          label={t('shikimori.sync')}
+          hint={t('shikimori.sync-hint')}
+        />
       </>
     )
   }
