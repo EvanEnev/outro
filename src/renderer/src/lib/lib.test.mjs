@@ -40,6 +40,9 @@ import { ARROWS, nearest } from './spatial.ts'
 import { configFor } from '../../../shared/config.ts'
 import { parseBiography } from './biography.ts'
 import { mirrorUrl } from '../../../shared/tmdb.ts'
+import { kinopoiskIds, parseScores } from './kinopoisk.ts'
+import { migrations } from '../../../main/services/config-migrations.ts'
+import { matchEpisodes, mergeWatched, toFive } from './myshows.ts'
 import {
   chosenTracks,
   isTorrentLink,
@@ -979,6 +982,67 @@ test('mirrorUrl: зеркало с версией и путём или без н
   const image = 'https://image.tmdb.org/t/p/w342/a.jpg'
   assert.equal(mirrorUrl('https://b.red/t/p/', image), 'https://b.red/t/p/w342/a.jpg')
   assert.equal(mirrorUrl('https://c.dev/tmdb', image), 'https://c.dev/tmdb/t/p/w342/a.jpg')
+})
+
+test('Кинопоиск: оценки и номера со страницы', () => {
+  const xml = (kp, imdb) =>
+    `<rating><kp_rating num_vote="5">${kp}</kp_rating><imdb_rating num_vote="7">${imdb}</imdb_rating></rating>`
+  assert.deepEqual(parseScores(xml('8.501', '8.7')), { kinopoisk: 8.501, imdb: 8.7 })
+  assert.deepEqual(parseScores(xml('0', '6')), { kinopoisk: undefined, imdb: 6 })
+  assert.deepEqual(parseScores('<html>'), { kinopoisk: undefined, imdb: undefined })
+  const page =
+    '<a href="/film/301/">a</a><a href="https://www.kinopoisk.ru/series/464963/">b</a><a href="/film/301/votes/">c</a><a href="/name/7836/">d</a>'
+  assert.deepEqual(kinopoiskIds(page), ['301', '464963'])
+})
+
+test('MyShows: серии сопоставляются, сезон с другой разбивкой пропускаем', () => {
+  const season = (number, episodes, first = 1) => ({ number, episodes, first })
+  const theirs = (seasonNumber, count) =>
+    Array.from({ length: count }, (_, i) => ({
+      id: seasonNumber * 100 + i + 1,
+      seasonNumber,
+      episodeNumber: i + 1,
+      isSpecial: false
+    }))
+  const special = { id: 1, seasonNumber: 1, episodeNumber: 0, isSpecial: true }
+  const seasons = [season(0, 5), season(1, 2), season(2, 3, 3), season(3, 1)]
+  const refs = matchEpisodes(seasons, [special, ...theirs(1, 2), ...theirs(2, 1), ...theirs(3, 2)])
+  assert.deepEqual(
+    [...refs],
+    [
+      [101, { season: 1, episode: 1 }],
+      [102, { season: 1, episode: 2 }],
+      [201, { season: 2, episode: 3 }]
+    ]
+  )
+})
+
+test('MyShows: побеждает та сторона, что изменилась', () => {
+  const merge = (local, remote, agreed) =>
+    mergeWatched([1, 2, 3], new Set(local), new Set(remote), new Set(agreed))
+  const none = { pull: [], drop: [], push: [], unpush: [] }
+  assert.deepEqual(merge([1], [2], []), { ...none, pull: [2], push: [1] })
+  assert.deepEqual(merge([1, 2], [1], [1, 2]), { ...none, drop: [2] })
+  assert.deepEqual(merge([1], [1, 2], [1, 2]), { ...none, unpush: [2] })
+  assert.deepEqual(merge([1, 2], [1, 2], []), none)
+})
+
+test('Letterboxd: оценка из архива, половинки звёзд — баллы', () => {
+  const [good, plain] = letterboxdFilms({
+    watched: 'Date,Name,Year\n2024-01-01,Drive,2011\n2024-01-01,Dune,2021',
+    ratings: 'Date,Name,Year,Rating\n2024-01-01,Drive,2011,3.5'
+  })
+  assert.equal(good.rating, 7)
+  assert.ok(!('rating' in plain))
+  assert.deepEqual([undefined, 1, 7, 10].map(toFive), [undefined, 1, 4, 5])
+})
+
+test('настройки: выключенная сверка с Shikimori остаётся выключенной', () => {
+  const [, split] = migrations
+  const parts = ({ shikimoriWatched, shikimoriRatings, shikimoriPlanned }) =>
+    [shikimoriWatched, shikimoriRatings, shikimoriPlanned].join()
+  assert.equal(parts(split({ shikimoriSync: false })), 'false,false,false')
+  assert.equal(parts(split({})), 'true,true,true')
 })
 
 test('биография: разделы с эмодзи разбираются, другой текст остаётся целым', () => {

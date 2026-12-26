@@ -107,6 +107,13 @@ export function setRating(key: string, rating: number | null): void {
   })
 }
 
+/** A rating from another service; the one given here stays, unless it came from there as `last` */
+export function addRating(item: CardItem, rating: number, last?: number): void {
+  const key = cardKey(item)
+  const own = useLibrary.getState().ratings[key]
+  if (own === undefined || own === last) setRating(key, rating)
+}
+
 export function forgetTorrent(hash: string): void {
   useLibrary.setState(({ torrents, history }) => ({
     torrents: Object.fromEntries(Object.entries(torrents).filter(([, h]) => h !== hash)),

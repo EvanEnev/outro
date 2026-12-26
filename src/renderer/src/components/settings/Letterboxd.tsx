@@ -11,7 +11,9 @@ import { Trans, useTranslation } from 'react-i18next'
 import SavedInput from '@renderer/components/settings/SavedInput'
 import { Button } from '@renderer/components/ui/button'
 import SettingLabel from '@renderer/components/settings/SettingLabel'
+import SyncParts from '@renderer/components/settings/SyncParts'
 import { Field, FieldDescription, FieldLegend, FieldSet } from '@renderer/components/ui/field'
+import { useFinished } from '@renderer/hooks/useFinished'
 import { saveFile } from '@renderer/lib/utils'
 import { letterboxdCsv, watchedTitles } from '@renderer/lib/watch'
 import {
@@ -23,14 +25,13 @@ import {
 } from '@renderer/store/letterboxd'
 import { useLibrary } from '@renderer/store/library'
 import { markSaved } from '@renderer/store/settings'
-import { useSync } from '@renderer/store/shikimoriSync'
 
 const link = (href: string): React.JSX.Element => <a href={href} target="_blank" rel="noreferrer" />
 
 export default function Letterboxd(): React.JSX.Element {
   const { t } = useTranslation()
   const { history, ratings } = useLibrary()
-  const finished = useSync((s) => s.finished)
+  const finished = useFinished()
   const file = useRef<HTMLInputElement>(null)
   const { step, done, total, missing } = useImport()
   const user = useFeed((s) => s.user)
@@ -45,13 +46,13 @@ export default function Letterboxd(): React.JSX.Element {
         : isSuccess
           ? 'ok'
           : 'check'
-  const elsewhere = Object.values(finished).filter((f) => f !== null)
-  const films = watchedTitles(history, elsewhere)
+  const films = watchedTitles(history, finished)
     .map(({ item }) => item)
     .filter(({ type }) => type === 'movie')
 
   return (
     <>
+      <SyncParts service="letterboxd" />
       <FieldSet>
         <FieldLegend>
           <IconFileImport />

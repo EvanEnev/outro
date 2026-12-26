@@ -2,19 +2,22 @@ import { useQueries, type UseInfiniteQueryResult } from '@tanstack/react-query'
 import type { Page } from '@renderer/api/cards'
 import { countTitles, getDeck, getMix } from '@renderer/api/pick'
 import type { CardItem } from '@renderer/components/home/Top'
+import { getFinished } from '@renderer/hooks/useFinished'
 import { usePages } from '@renderer/hooks/usePages'
 import type { Answers } from '@renderer/lib/pick'
 import { cardKey, type History, type WatchedTitle } from '@renderer/lib/watch'
 import { useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
-import { useSync } from '@renderer/store/shikimoriSync'
 
 export function known(
   { favorites, history }: { favorites: CardItem[]; history: History },
-  finished: Record<number, WatchedTitle | null>
+  finished: WatchedTitle[]
 ): Map<string, CardItem> {
-  const elsewhere = Object.values(finished).flatMap((f) => (f ? [f.item] : []))
-  const items = [...favorites, ...Object.values(history).map((e) => e.item), ...elsewhere]
+  const items = [
+    ...favorites,
+    ...Object.values(history).map((e) => e.item),
+    ...finished.map((f) => f.item)
+  ]
   return new Map(items.map((item) => [cardKey(item), item]))
 }
 
@@ -28,7 +31,7 @@ export const useDeck = (answers: Answers): UseInfiniteQueryResult<CardItem[], Er
   const language = useSettings((s) => s.contentLanguage)
   const load = (part: number): Promise<Page> => {
     if (Object.keys(answers).length) return getDeck(answers, part, language)
-    const library = known(useLibrary.getState(), useSync.getState().finished)
+    const library = known(useLibrary.getState(), getFinished())
     return getMix([...library.values()], part, language)
   }
   return usePages(deckKey(answers, language), load, Infinity)

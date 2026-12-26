@@ -53,6 +53,7 @@ function App(): React.JSX.Element {
           <Route path="/studio/:id" element={<Catalog type="movie" />} />
           <Route path="/collections" element={<Collections />} />
           <Route path="/theme/:theme" element={<Catalog type="movie" />} />
+          <Route path="/service/:service" element={<Catalog type="tv" />} />
           <Route path="/franchise/:id" element={<Franchise />} />
           <Route path="/settings/:section?" element={<Settings />} />
           <Route path="*" element={<NotFound />} />

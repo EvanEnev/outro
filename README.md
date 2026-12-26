@@ -21,10 +21,11 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **One catalog.** Movies, series and anime from TMDB with cast, crew, seasons and episodes, in English and Russian.
 - **Your player.** The app finds the players you have, remembers where you stopped, starts the next episode and can skip anime intros.
 - **What to watch.** Five questions and swipe cards that end with three options for tonight.
-- **Collections.** Themes from Christmas to cyberpunk, film series and cinematic universes, with search.
+- **Collections.** Themes from Christmas to cyberpunk, series by Netflix, HBO and other services, film series and cinematic universes, with search.
 - **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
 - **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
-- **Sync.** Two-way with Shikimori; import from and export to Letterboxd. Your ratings are sent there too.
+- **Sync.** Two-way with Shikimori and MyShows, import from and export to Letterboxd, your ratings and watchlist from Kinopoisk. Watched titles, ratings and lists are switched on separately.
+- **Ratings.** Kinopoisk and IMDb next to the TMDB score.
 - **Mirrors.** If TMDB does not open, its data and posters can come from mirrors.
 - **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr.
 
@@ -70,13 +71,14 @@ Any other player can be selected as a file in the settings.
 ## Known limitations
 
 - On macOS the app cannot install updates itself: the Update button downloads the new version, and you replace the old one.
-- Separate audio and subtitle files work in mpv, IINA, VLC, MPC and Haruna. IINA and MPC are untested.
 - Only mpv and IINA remember the track you picked in the player for the next episode.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.
-- Ratings are only sent: they are not loaded from Shikimori or Letterboxd. A season rating is sent to Shikimori if the season has its own page there.
+- Ratings are only sent to Shikimori and MyShows, and only loaded from Kinopoisk: it has no way to send them. MyShows gets series only, no movies. A season rating is sent to Shikimori if the season has its own page there.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
+- Kinopoisk ratings come through the unofficial [kinopoiskapiunofficial.tech](https://kinopoiskapiunofficial.tech) with your own key. The service refreshes them every 30 days and only sees public profiles.
+- A MyShows season is skipped if the site has more episodes in it than TMDB.
 - The owner of a TMDB mirror can see what you open.
-- The Shikimori token is stored in a file only the owner can read, but it is not encrypted.
+- The Shikimori and MyShows tokens are stored in files only the owner can read, but they are not encrypted.
 - When a season is split into parts on Shikimori, the second part is picked up only after its page has been opened.
 
 ## Development

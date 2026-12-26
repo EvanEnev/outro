@@ -18,7 +18,7 @@ import { Toggle } from '@renderer/components/ui/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { useCatalog, useGenres, useStudio } from '@renderer/hooks/useCatalog'
 import { useWatchedKeys } from '@renderer/hooks/useWatchedKeys'
-import { THEMES, type Theme } from '@renderer/lib/collections'
+import { SERVICES, THEMES, type Service, type Theme } from '@renderer/lib/collections'
 import { SEASONS } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
 import { cardKey } from '@renderer/lib/watch'
@@ -32,9 +32,14 @@ export default function Catalog({
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
-  const { id: studio, theme } = useParams() as { id?: string; theme?: Theme }
+  const {
+    id: studio,
+    theme,
+    service
+  } = useParams() as { id?: string; theme?: Theme; service?: Service }
   const { data: studioName } = useStudio(studio)
   const keyword = theme && THEMES[theme].keyword
+  const network = service && SERVICES[service].network
   const mixed = anime || studio !== undefined || theme !== undefined
   const chosen = (['movie', 'tv'] as const).find((k) => k === params.get('type'))
   const genre = params.get('genre') ?? undefined
@@ -44,7 +49,7 @@ export default function Catalog({
   const top = isTop(sort)
   const type = (mixed && chosen) || (top ? undefined : section)
   const season = top ? SEASONS.find((s) => s === params.get('season')) : undefined
-  const query = useCatalog(type, { genre, year, season, sort, anime, studio, keyword })
+  const query = useCatalog(type, { genre, year, season, sort, anime, studio, keyword, network })
   const fresh = params.has('fresh')
   const watched = useWatchedKeys((fresh && query.data) || [])
   const items = fresh ? query.data?.filter((item) => !watched.has(cardKey(item))) : query.data
@@ -83,9 +88,11 @@ export default function Catalog({
         <h1 className={cn('page-title', !mixed && 'mr-auto')}>
           {theme
             ? t(`collections.theme.${theme}`)
-            : studio
-              ? studioName
-              : t(anime ? 'nav.anime' : type === 'tv' ? 'nav.tv' : 'nav.movies')}
+            : service
+              ? SERVICES[service].name
+              : studio
+                ? studioName
+                : t(anime ? 'nav.anime' : type === 'tv' ? 'nav.tv' : 'nav.movies')}
         </h1>
         {mixed ? (
           <ToggleGroup

@@ -2,6 +2,7 @@ export interface LetterboxdFilm {
   name: string
   year: number
   watched?: number[]
+  rating?: number
   at: number
 }
 
@@ -18,7 +19,9 @@ export async function unzip(file: Blob): Promise<Record<string, string>> {
   for (let left = u16(end + 10); left > 0; left--) {
     const nameEnd = at + 46 + u16(at + 28)
     const name = new TextDecoder().decode(view.buffer.slice(at + 46, nameEnd))
-    const table = /^(?:letterboxd-[^/]+\/)?(watched|diary|watchlist|profile)\.csv$/.exec(name)?.[1]
+    const table = /^(?:letterboxd-[^/]+\/)?(watched|diary|watchlist|profile|ratings)\.csv$/.exec(
+      name
+    )?.[1]
     if (table) {
       const local = u32(at + 42)
       const start = local + 30 + u16(local + 26) + u16(local + 28)
@@ -52,13 +55,16 @@ export function letterboxdFilms(files: Record<string, string>): LetterboxdFilm[]
     parseCsv(files[table]).filter((row) => row.Name)
   const key = (row: Record<string, string>): string => `${row.Name} ${row.Year}`
 
+  // Half-stars out of 5 there, points out of 10 here
+  const ratings = new Map(rows('ratings').map((row) => [key(row), Number(row.Rating) * 2]))
   const films = new Map<string, LetterboxdFilm & { watched: number[] }>()
   for (const row of [...rows('watched'), ...rows('diary')]) {
     const film = films.get(key(row)) ?? {
       name: row.Name,
       year: Number(row.Year),
       watched: [],
-      at: noon(row.Date)
+      at: noon(row.Date),
+      ...(ratings.get(key(row)) && { rating: ratings.get(key(row)) })
     }
     const day = noon(row['Watched Date'])
     if (day) film.watched.push(day)
@@ -84,7 +90,8 @@ export function feedFilms(xml: string): (LetterboxdFilm & { added: number })[] {
     const day = noon(text('letterboxd:watchedDate'))
     const added = Date.parse(text('pubDate')) || 0
     const year = Number(text('letterboxd:filmYear'))
-    return { name, year, watched: day ? [day] : [], at: day || added, added }
+    const rating = Number(text('letterboxd:memberRating')) * 2 || undefined
+    return { name, year, watched: day ? [day] : [], rating, at: day || added, added }
   })
 }
 

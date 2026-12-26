@@ -7,6 +7,7 @@ import type { CardItem } from '@renderer/components/home/Top'
 import { detailsQuery } from '@renderer/hooks/useDetails'
 import { episodesQuery } from '@renderer/hooks/useEpisodes'
 import { animeQuery, meQuery } from '@renderer/hooks/useShikimori'
+import { repeat } from '@renderer/lib/repeat'
 import {
   animeByDate,
   animeParts,
@@ -52,7 +53,8 @@ export const useSync = create<SyncState>()(
   })
 )
 
-const enabled = (): boolean => useSettings.getState().shikimoriSync
+const PARTS = ['shikimoriWatched', 'shikimoriRatings', 'shikimoriPlanned'] as const
+const enabled = (): boolean => PARTS.some((part) => useSettings.getState()[part])
 
 let client: QueryClient
 let rates = new Map<number, Rate>()
@@ -129,7 +131,8 @@ function watchedTo(history: History, item: CardItem, { episodes }: AnimeLink, af
 }
 
 async function syncTitle(item: CardItem, userId: number): Promise<void> {
-  const { contentLanguage } = useSettings.getState()
+  const { contentLanguage, shikimoriWatched, shikimoriRatings, shikimoriPlanned } =
+    useSettings.getState()
   const data = await client.fetchQuery(detailsQuery(item.type, item.id, contentLanguage))
   if (!data.japanese) return
   const links = await linksOf(item, data, await client.fetchQuery(animeQuery(data)))
@@ -145,7 +148,9 @@ async function syncTitle(item: CardItem, userId: number): Promise<void> {
       watchedTo(useLibrary.getState().history, item, link, after)
 
     const again = rate?.status === 'rewatching' ? measure(Date.parse(rate.updated_at)) : 0
-    const { pull, push } = merge(rate, seen, measure(), anime.episodes, again)
+    const { pull, push } = shikimoriWatched
+      ? merge(rate, seen, measure(), anime.episodes, again)
+      : { pull: null, push: null }
     if (rate && pull) {
       const all = [...episodes]
       const watched = all.filter(([n]) => n <= pull.upTo).map(([, episode]) => episode)
@@ -158,7 +163,7 @@ async function syncTitle(item: CardItem, userId: number): Promise<void> {
     }
     const local = measure()
     const favorite = useLibrary.getState().favorites.some((f) => cardKey(f) === cardKey(item))
-    const planned = favorite && index === 0 && !rate && !seen && local < 0
+    const planned = shikimoriPlanned && favorite && index === 0 && !rate && !seen && local < 0
     const next = planned ? { status: 'planned' as const, episodes: 0 } : push
     const { ratings } = useLibrary.getState()
     const season = seasonOf(link)
@@ -167,7 +172,9 @@ async function syncTitle(item: CardItem, userId: number): Promise<void> {
     const rivals = seasonal ? links.filter((l) => seasonOf(l) === season) : links
     const theirs = rate?.score ?? 0
     const score =
-      rate || next ? scoreToSend(own, theirs, known?.score, rivals.length === 1) : undefined
+      shikimoriRatings && (rate || next)
+        ? scoreToSend(own, theirs, known?.score, rivals.length === 1)
+        : undefined
     const change =
       next || score !== undefined ? { ...next, ...(score !== undefined && { score }) } : null
     const saved = change ? await saveRate(userId, anime.id, rate, change) : rate
@@ -244,7 +251,11 @@ async function sync(): Promise<void> {
     )
   }))
   const { seen, finished } = useSync.getState()
-  const order: Status[] = ['watching', 'planned', 'completed']
+  const { shikimoriWatched, shikimoriPlanned } = useSettings.getState()
+  const statuses: Status[] = ['watching', 'planned', 'completed']
+  const order = statuses.filter((status) =>
+    status === 'planned' ? shikimoriPlanned : shikimoriWatched
+  )
   const fresh = [...rates.values()]
     .filter((r) => order.includes(r.status) && !seen[r.target_id] && !(r.target_id in finished))
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
@@ -272,23 +283,7 @@ async function sync(): Promise<void> {
   if (failure) throw failure
 }
 
-const PAUSES = [5_000, 60_000, 0]
-let running = false
-
-async function run(): Promise<void> {
-  if (running) return
-  running = true
-  for (const pause of PAUSES) {
-    try {
-      await sync()
-      break
-    } catch (e) {
-      console.warn('Shikimori: сверить не получилось', e)
-      await new Promise((resolve) => setTimeout(resolve, pause))
-    }
-  }
-  running = false
-}
+const run = repeat('Shikimori', sync)
 
 export function requestSync(item?: CardItem, rate?: Rate): void {
   if (!enabled()) return
@@ -302,7 +297,10 @@ export function syncShikimori(queryClient: QueryClient): void {
   void run()
 
   useSettings.subscribe((s, prev) => {
-    if (s.shikimoriSync && !prev.shikimoriSync) void run()
+    if (!PARTS.some((part) => s[part] && !prev[part])) return
+    // What was agreed while a part was off means nothing now: compare everything afresh
+    useSync.setState({ user: null })
+    void run()
   })
 
   useLibrary.subscribe(({ history, favorites }, prev) => {

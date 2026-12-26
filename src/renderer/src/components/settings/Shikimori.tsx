@@ -2,7 +2,7 @@ import { IconCheck, IconLogin2, IconLogout } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import SwitchField from '@renderer/components/settings/SwitchField'
+import SyncParts from '@renderer/components/settings/SyncParts'
 import { Button } from '@renderer/components/ui/button'
 import { Field, FieldDescription } from '@renderer/components/ui/field'
 import { Input } from '@renderer/components/ui/input'
@@ -34,11 +34,7 @@ export default function Shikimori(): React.JSX.Element {
             {t('shikimori.sign-out')}
           </Button>
         </div>
-        <SwitchField
-          field="shikimoriSync"
-          label={t('shikimori.sync')}
-          hint={t('shikimori.sync-hint')}
-        />
+        <SyncParts service="shikimori" />
       </>
     )
   }

@@ -18,6 +18,7 @@ import UpdateButton from '@renderer/components/global/UpdateButton'
 import { Button } from '@renderer/components/ui/button'
 import { useHotkeys } from '@renderer/hooks/useHotkeys'
 import { cn } from '@renderer/lib/utils'
+import { useKinopoiskVotes } from '@renderer/hooks/useKinopoiskVotes'
 import { feedQuery, useFeed } from '@renderer/store/letterboxd'
 
 const links = [
@@ -39,6 +40,7 @@ export default function Layout(): React.JSX.Element {
   const canGoBack = window.history.state?.idx > 0
   useHotkeys()
   useQuery(feedQuery(useFeed((s) => s.user)))
+  useKinopoiskVotes()
 
   return (
     <>

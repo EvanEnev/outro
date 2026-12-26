@@ -7,7 +7,7 @@ import Search from '@renderer/components/global/Search'
 import { More } from '@renderer/components/home/Top'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useFranchises } from '@renderer/hooks/useFranchises'
-import { THEMES, type Theme } from '@renderer/lib/collections'
+import { SERVICES, THEMES, type Service, type Theme } from '@renderer/lib/collections'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(--spacing(52),1fr))] gap-5 px-12'
 
@@ -19,6 +19,10 @@ export default function Collections(): React.JSX.Element {
   const themes = (Object.keys(THEMES) as Theme[])
     .map((name) => ({ name, title: t(`collections.theme.${name}`) }))
     .filter(({ title }) => title.toLowerCase().includes(q.toLowerCase()))
+
+  const services = (Object.keys(SERVICES) as Service[]).filter((key) =>
+    SERVICES[key].name.toLowerCase().includes(q.toLowerCase())
+  )
 
   const { data, isFetchingNextPage, isLoadingError, hasNextPage, refetch } = franchises
   const waiting = !data || isFetchingNextPage
@@ -48,8 +52,23 @@ export default function Collections(): React.JSX.Element {
           </div>
         </section>
       ) : null}
+      {services.length ? (
+        <section className="flex flex-col gap-4">
+          <h2 className="section-title px-12">{t('collections.services')}</h2>
+          <div className={GRID}>
+            {services.map((key) => (
+              <Tile
+                key={key}
+                to={`/service/${key}`}
+                title={SERVICES[key].name}
+                image={imageUrl(SERVICES[key].image, 'w780')}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
       {data?.length === 0 ? (
-        themes.length ? null : (
+        themes.length || services.length ? null : (
           <p className="px-12">{t('collections.empty', { q })}</p>
         )
       ) : (

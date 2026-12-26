@@ -1,10 +1,14 @@
 import BrandIcon from '@renderer/components/settings/BrandIcon'
+import Kinopoisk from '@renderer/components/settings/Kinopoisk'
 import Letterboxd from '@renderer/components/settings/Letterboxd'
+import MyShows from '@renderer/components/settings/MyShows'
 import Shikimori from '@renderer/components/settings/Shikimori'
 import { FieldGroup } from '@renderer/components/ui/field'
 
 const services = [
   { id: 'shikimori', name: 'Shikimori', Service: Shikimori },
+  { id: 'myshows', name: 'MyShows', Service: MyShows },
+  { id: 'kinopoisk', name: 'Кинопоиск', Service: Kinopoisk },
   { id: 'letterboxd', name: 'Letterboxd', Service: Letterboxd }
 ] as const
 

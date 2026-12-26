@@ -111,7 +111,8 @@
     "rate": "Rate",
     "season-rating": "Season rating",
     "rate-season": "Rate season",
-    "no-rating": "Remove"
+    "no-rating": "Remove",
+    "kinopoisk": "Kinopoisk {{score}}"
   },
   "about": {
     "title": "Details",
@@ -129,10 +130,10 @@
   "error": {
     "load": "Could not load data",
     "retry": "Retry",
-    "mirror": "Turn on a TMDB mirror",
     "crash": "Something broke",
     "crash-hint": "Your favorites and history are safe. If it happens again, report it and attach the text below.",
-    "restart": "Restart"
+    "restart": "Restart",
+    "mirror": "Turn on a TMDB mirror"
   },
   "toast": {
     "close": "Close notification"
@@ -289,8 +290,6 @@
     "step-failed": "Could not sign in. Press “Sign in” again and paste a new code.",
     "signed-in": "Signed in as {{name}}",
     "sign-out": "Sign out",
-    "sync": "Sync anime both ways",
-    "sync-hint": "What you watch here goes to your Shikimori list, and its marks come back here on launch and when you open an anime. “Planned” is your favorites.",
     "part": "Shikimori, part {{part}}",
     "none": "not in list",
     "failed": "not saved",
@@ -300,7 +299,10 @@
     "completed": "Completed",
     "on_hold": "On hold",
     "dropped": "Dropped",
-    "step-start": "Sign in to keep your Shikimori list up to date: what you watch here goes there, and its marks come back here."
+    "step-start": "Sign in to keep your Shikimori list up to date: what you watch here goes there, and its marks come back here.",
+    "Watched": "Episodes and statuses, both ways: on launch and when you open an anime.",
+    "Ratings": "Your ratings go to Shikimori and are not loaded back.",
+    "Planned": "“Planned” on the site is your favorites here."
   },
   "watched": {
     "empty": "Everything you finish or mark as watched will show up here.",
@@ -328,7 +330,10 @@
     "failed": "No connection to TMDB, stopped at {{done}} of {{total}}. Movies found so far are already added. Choose the archive again to continue.",
     "user-missing": "There is no Letterboxd profile with this name.",
     "user-failed": "Letterboxd did not respond, will check again later.",
-    "user-rule": "Not saved: usernames have only Latin letters, digits and _."
+    "user-rule": "Not saved: usernames have only Latin letters, digits and _.",
+    "Watched": "From the archive and the diary to your history.",
+    "Ratings": "From the archive and the diary. Ratings given here stay.",
+    "Planned": "The Watchlist from the archive goes to favorites."
   },
   "pick": {
     "title": "What to watch",
@@ -467,10 +472,57 @@
       "dc": "DC Extended Universe",
       "dcu": "New DC Universe",
       "monsterverse": "MonsterVerse"
-    }
+    },
+    "services": "Series by service"
   },
   "library": {
     "any-year": "Any year",
     "search": "Search by title"
+  },
+  "kinopoisk": {
+    "load-title": "Bring your Kinopoisk watchlist",
+    "load-hint": "Open the watchlist on the Kinopoisk site, scroll to the end, save the page (Ctrl+S) and choose the file here. If there are several pages, save each one and choose them all at once.",
+    "load": "Choose pages",
+    "running": "Looking for movies and series…",
+    "failed": "Could not look them up: Wikidata or TMDB did not answer. Try again.",
+    "empty": "These files have no links to movies. A saved watchlist page is needed.",
+    "choose": "Untick anything that came from the page by accident.",
+    "add_one": "Add {{count}} to favorites",
+    "add_other": "Add {{count}} to favorites",
+    "added_one": "Added: {{count}}",
+    "added_other": "Added: {{count}}",
+    "missing": "Not found in TMDB, Kinopoisk numbers:",
+    "scores": "Show Kinopoisk and IMDb ratings",
+    "scores-hint": "On the title page, next to the TMDB score. Kinopoisk and Wikidata will see which titles you open.",
+    "votes-title": "Your Kinopoisk ratings",
+    "votes-hint": "Loaded once a day through the unofficial <a>kinopoiskapiunofficial.tech</a>: get a free key there. The service refreshes ratings every 30 days and only sees public profiles. Ratings cannot be sent to Kinopoisk.",
+    "user": "Profile link",
+    "user-rule": "Not saved: use a link like kinopoisk.ru/user/123.",
+    "votes-check": "Loading ratings…",
+    "votes-ok_one": "{{count}} rating loaded.",
+    "votes-ok_other": "{{count}} ratings loaded.",
+    "votes-wait": "The service is still collecting ratings, or the profile is private. Checking again in a minute.",
+    "votes-denied": "The service did not accept the key.",
+    "votes-limit": "The key has no requests left for today.",
+    "votes-missing": "There is no such profile.",
+    "votes-offline": "The service did not answer, will check later.",
+    "Ratings": "Ratings given here stay.",
+    "Watched": "Rated movies are marked as watched, without a date."
+  },
+  "myshows": {
+    "left_one": "{{count}} series left to sync",
+    "left_other": "{{count}} series left to sync",
+    "step-start": "Sign in to mark episodes on MyShows: what you watch here goes there, and its marks come back here. The password is not stored.",
+    "step-checking": "Checking…",
+    "step-denied": "MyShows did not accept the login or password.",
+    "step-failed": "MyShows did not answer. Try again.",
+    "Watched": "Episodes, both ways: on launch and right after you watch. Movies are not synced.",
+    "Ratings": "Series ratings go to MyShows, 10 points become 5. They are not loaded back.",
+    "Planned": "“Watch later” on the site is your favorites here."
+  },
+  "sync": {
+    "Watched": "Watched",
+    "Ratings": "Ratings",
+    "Planned": "Watchlist"
   }
 }

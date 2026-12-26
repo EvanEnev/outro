@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { CardItem } from '@renderer/components/home/Top'
+import { useScores } from '@renderer/hooks/useScores'
 import type { ContentDetails } from '@renderer/pages/Details'
 
 export default function Facts({
@@ -12,13 +13,16 @@ export default function Facts({
   genres?: number
 }): React.JSX.Element {
   const { t } = useTranslation()
+  const { kinopoisk, imdb } = useScores(data.wikidata)
   const facts = [
     data.releaseDate?.slice(0, 4),
     type === 'tv' &&
       t('details.seasons', { count: data.seasons.filter((s) => s.number > 0).length }),
     data.runtime &&
       t(data.runtime.hours ? 'details.runtime' : 'details.runtime-short', data.runtime),
-    data.genres.slice(0, genres).join(', ')
+    data.genres.slice(0, genres).join(', '),
+    kinopoisk && t('details.kinopoisk', { score: kinopoisk.toFixed(1) }),
+    imdb && `IMDb ${imdb.toFixed(1)}`
   ].filter(Boolean)
 
   return (

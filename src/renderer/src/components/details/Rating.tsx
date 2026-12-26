@@ -11,6 +11,7 @@ import {
 import { cn } from '@renderer/lib/utils'
 import { cardKey } from '@renderer/lib/watch'
 import { seasonKey, setRating, useLibrary } from '@renderer/store/library'
+import { requestMyShows } from '@renderer/store/myshowsSync'
 import { requestSync } from '@renderer/store/shikimoriSync'
 
 export default function Rating({
@@ -38,6 +39,7 @@ export default function Rating({
       onValueChange={(value) => {
         setRating(key, value)
         if (item.anime) requestSync(item)
+        if (whole && item.type === 'tv') requestMyShows(item)
       }}
     >
       <SelectTrigger

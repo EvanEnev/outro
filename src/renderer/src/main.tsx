@@ -6,6 +6,7 @@ import App from './App'
 import ErrorBoundary from './components/global/ErrorBoundary'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSettings } from './store/settings'
+import { syncMyShows } from './store/myshowsSync'
 import { syncShikimori } from './store/shikimoriSync'
 import { followPlayer } from './store/watching'
 import i18n from './i18n'
@@ -25,6 +26,7 @@ async function bootstrap(): Promise<void> {
 
   window.api.config.onChange((c) => useSettings.setState(c))
   syncShikimori(queryClient)
+  syncMyShows(queryClient)
   followPlayer(queryClient)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

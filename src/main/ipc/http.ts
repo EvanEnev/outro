@@ -1,16 +1,32 @@
 import { ipcMain, net } from 'electron'
+import {
+  KINOPOISK_API_URL,
+  KINOPOISK_RATING_URL,
+  WIKIDATA_QUERY_URL,
+  WIKIDATA_URL
+} from '../../shared/kinopoisk'
 import { LETTERBOXD_URL } from '../../shared/letterboxd'
+import { MYSHOWS_URL } from '../../shared/myshows'
 import { SHIKIMORI_URL } from '../../shared/shikimori'
 import { getConfig } from '../services/config'
 import { shikimoriFetch } from '../services/shikimori'
 import { torrServerFetch } from '../services/torrserver'
+
+const SERVICES = [
+  LETTERBOXD_URL,
+  MYSHOWS_URL,
+  KINOPOISK_API_URL,
+  KINOPOISK_RATING_URL,
+  WIKIDATA_URL,
+  WIKIDATA_QUERY_URL
+]
 
 function senderFor(url: string): typeof shikimoriFetch | undefined {
   const { torrServer, parserUrl, tmdbApiMirror, tmdbApiUrl } = getConfig()
   const { hostname, origin } = new URL(url)
   if (hostname === new URL(torrServer).hostname) return torrServerFetch
   if (origin === SHIKIMORI_URL) return shikimoriFetch
-  const others = [LETTERBOXD_URL, parserUrl, tmdbApiMirror && tmdbApiUrl]
+  const others = [...SERVICES, parserUrl, tmdbApiMirror && tmdbApiUrl]
   return others.some((base) => base && new URL(base).origin === origin) ? net.fetch : undefined
 }
 

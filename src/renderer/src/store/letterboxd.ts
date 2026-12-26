@@ -14,7 +14,7 @@ import {
 } from '@renderer/lib/letterboxd'
 import { airedEpisodes, cardKey } from '@renderer/lib/watch'
 import { files } from '@renderer/store/files'
-import { addFavorite, addWatched, setWatchedAll } from '@renderer/store/library'
+import { addFavorite, addRating, addWatched, setWatchedAll } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 import { LETTERBOXD_URL } from '../../../shared/letterboxd'
 
@@ -65,14 +65,34 @@ async function findTitle({ name, year }: LetterboxdFilm): Promise<CardItem | und
   return title && (own.get(cardKey(title)) ?? title)
 }
 
+/** Whether the settings leave anything to take from this film */
+function wanted({ watched, rating }: LetterboxdFilm): boolean {
+  const { letterboxdWatched, letterboxdRatings, letterboxdPlanned } = useSettings.getState()
+  if (!watched) return letterboxdPlanned
+  return letterboxdWatched || (letterboxdRatings && rating !== undefined)
+}
+
 async function addFilm(film: LetterboxdFilm): Promise<(() => void) | undefined> {
-  const { watched, at } = film
+  const { watched, rating, at } = film
+  const { letterboxdWatched, letterboxdRatings } = useSettings.getState()
   const item = await findTitle(film)
   if (!item) return undefined
   if (!watched) return () => addFavorite(item)
-  if (item.type === 'movie') return () => addWatched(item, watched, at)
+  const rate = (): void => {
+    if (letterboxdRatings && rating) addRating(item, rating)
+  }
+  if (!letterboxdWatched) return rate
+  if (item.type === 'movie') {
+    return () => {
+      addWatched(item, watched, at)
+      rate()
+    }
+  }
   const { seasons } = await getTv(item.id, useSettings.getState().contentLanguage)
-  return () => setWatchedAll(item, true, airedEpisodes(seasons), { updatedAt: at })
+  return () => {
+    setWatchedAll(item, true, airedEpisodes(seasons), { updatedAt: at })
+    rate()
+  }
 }
 
 async function addFilms(
@@ -95,7 +115,7 @@ export async function importLetterboxd(file: Blob): Promise<void> {
   let user: string | undefined
   try {
     const files = await unzip(file)
-    films = letterboxdFilms(files)
+    films = letterboxdFilms(files).filter(wanted)
     user = letterboxdUser(files)
   } catch (error) {
     console.error(error)
@@ -121,7 +141,7 @@ async function checkFeed(user: string): Promise<number | null> {
   if (res.status !== 200) throw new Error(`Letterboxd: лента, HTTP ${res.status}`)
   const { last } = useFeed.getState()
   const fresh = feedFilms(res.body).filter((film) => film.added > last)
-  await addFilms(fresh, (_, missing) => {
+  await addFilms(fresh.filter(wanted), (_, missing) => {
     if (missing.length) console.warn('Letterboxd: не нашлись', missing)
   })
   useFeed.setState((s) =>

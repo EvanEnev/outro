@@ -14,6 +14,7 @@ export interface Filters extends Omit<TopFilters, 'type'> {
   anime?: boolean
   studio?: string
   keyword?: string
+  network?: string
 }
 
 const SORT_BY = { popular: 'popularity.desc', rating: 'vote_average.desc' } as const
@@ -22,7 +23,7 @@ const MIN_VOTES = { popular: undefined, rating: 300, new: 10 }
 
 export async function discover(
   type: CardItem['type'] | undefined,
-  { genre, year, season, sort, anime, studio, keyword }: Filters,
+  { genre, year, season, sort, anime, studio, keyword, network }: Filters,
   page: number,
   language: Config['contentLanguage']
 ): Promise<Page> {
@@ -43,6 +44,7 @@ export async function discover(
   if (type === 'tv') {
     const res = await tmdb.discover.tvShow({
       ...common,
+      with_networks: network,
       sort_by: sort === 'new' ? 'first_air_date.desc' : SORT_BY[sort],
       first_air_date_year: year ? Number(year) : undefined,
       'first_air_date.lte': released

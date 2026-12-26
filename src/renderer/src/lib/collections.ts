@@ -77,6 +77,26 @@ export const THEMES = {
 }
 export type Theme = keyof typeof THEMES
 
+/** Networks in TMDB; it links them to series only */
+export const SERVICES = {
+  netflix: { name: 'Netflix', network: '213', image: '/9P4IIMYY3HifqeruZq0ZZ9g7YUi.jpg' },
+  hbo: { name: 'HBO', network: '49|3186', image: '/zZqpAXxVSBtxV9qPBcscfXBcL2w.jpg' },
+  apple: { name: 'Apple TV', network: '2552', image: '/ixgFmf1X59PUZam2qbAfskx2gQr.jpg' },
+  prime: { name: 'Prime Video', network: '1024', image: '/bq28ajZaoMyzEIm6REelqyqtEDZ.jpg' },
+  disney: { name: 'Disney+', network: '2739', image: '/9zcbqSxdsRMZWHYtyCd1nXPr2xq.jpg' },
+  hulu: { name: 'Hulu', network: '453', image: '/sokTOq0zAmPS7wCR4qd4Kca35x7.jpg' },
+  paramount: { name: 'Paramount+', network: '4330', image: '/zW0v2YT74C6tRafzqqBkfSqLAN0.jpg' },
+  amc: { name: 'AMC', network: '174', image: '/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg' },
+  fx: { name: 'FX', network: '88', image: '/e5HUXN7l8WUApAcnhGg80Nc5JKa.jpg' },
+  showtime: { name: 'Showtime', network: '67', image: '/nS5ZSmrX92lu1GYAlXZye1mkDfd.jpg' },
+  peacock: { name: 'Peacock', network: '3353', image: '/1gajPADcRyzmYvfAefbJwhCy4bk.jpg' },
+  kinopoisk: { name: 'Кинопоиск', network: '3827', image: '/bXGMo5InhWjFO3qpU1eDgALKfBX.jpg' },
+  okko: { name: 'Okko', network: '3871', image: '/2k2vv2nH086dTi6X2W8XW4CX3pU.jpg' },
+  start: { name: 'START', network: '2493', image: '/ixFXZMJwtXavPFiIAOTqxRHkNW7.jpg' },
+  kion: { name: 'KION', network: '4085', image: '/madfs0KAMfaVN32wS0cyDbaJQxH.jpg' }
+}
+export type Service = keyof typeof SERVICES
+
 const UNIVERSES: Theme[] = ['marvel', 'dc', 'dcu', 'monsterverse']
 
 export const universeOf = (keywords: { id: number }[]): Theme | null =>

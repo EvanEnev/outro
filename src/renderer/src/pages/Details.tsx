@@ -78,6 +78,8 @@ export interface ContentDetails {
   similar: CardItem[]
   franchise: number | null
   universe: Theme | null
+  imdb: string | null
+  wikidata: string | null
 }
 
 export interface Episode {

@@ -37,6 +37,14 @@ const pickProduction = (res: {
   countries: res.production_countries.map((c) => c.iso_3166_1)
 })
 
+const pickIds = (ids: {
+  imdb_id?: string | null
+  wikidata_id?: string | null
+}): Pick<ContentDetails, 'imdb' | 'wikidata'> => ({
+  imdb: ids.imdb_id || null,
+  wikidata: ids.wikidata_id || null
+})
+
 const STATUSES: Record<string, ContentDetails['status']> = {
   'Returning Series': 'returning',
   Ended: 'ended',
@@ -54,7 +62,7 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
   const [res, images, english] = await Promise.all([
     tmdb.movies.details(
       id,
-      ['credits', 'videos', 'recommendations', 'translations', 'keywords'],
+      ['credits', 'videos', 'recommendations', 'translations', 'keywords', 'external_ids'],
       contentLanguage
     ),
     tmdb.movies.images(id, { include_image_language: [language, 'en'] }),
@@ -94,7 +102,8 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
     trailer: pickTrailer([...res.videos.results, ...english.videos.results]),
     similar: res.recommendations.results.map(movieCard),
     franchise: res.belongs_to_collection?.id ?? null,
-    universe: universeOf(res.keywords.keywords)
+    universe: universeOf(res.keywords.keywords),
+    ...pickIds(res.external_ids)
   }
 }
 
@@ -103,7 +112,7 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
   const [res, images, english] = await Promise.all([
     tmdb.tvShows.details(
       id,
-      ['credits', 'aggregate_credits', 'videos', 'recommendations', 'translations'],
+      ['credits', 'aggregate_credits', 'videos', 'recommendations', 'translations', 'external_ids'],
       contentLanguage
     ),
     tmdb.tvShows.images(id, { include_image_language: [language, 'en'] }),
@@ -173,7 +182,8 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
     trailer: pickTrailer([...res.videos.results, ...english.videos.results]),
     similar: res.recommendations.results.map(tvCard),
     franchise: null,
-    universe: null
+    universe: null,
+    ...pickIds(res.external_ids)
   }
 }
 

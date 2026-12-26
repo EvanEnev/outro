@@ -20,6 +20,7 @@ import SwipeCard from '@renderer/components/pick/SwipeCard'
 import { Button } from '@renderer/components/ui/button'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { detailsQuery } from '@renderer/hooks/useDetails'
+import { useFinished } from '@renderer/hooks/useFinished'
 import { deckKey, known, useDeck } from '@renderer/hooks/usePick'
 import { insertAfter, QUESTIONS, rightLength, type Answers, type Option } from '@renderer/lib/pick'
 import { cardKey } from '@renderer/lib/watch'
@@ -27,7 +28,6 @@ import type { ContentDetails } from '@renderer/pages/Details'
 import { useLibrary } from '@renderer/store/library'
 import { choose, ENOUGH, undo, useEvening, type Choice } from '@renderer/store/pick'
 import { useSettings } from '@renderer/store/settings'
-import { useSync } from '@renderer/store/shikimoriSync'
 
 export default function Cards(): React.JSX.Element {
   const [params] = useSearchParams()
@@ -55,7 +55,7 @@ function Deck({ answers }: { answers: Answers }): React.JSX.Element {
   const client = useQueryClient()
   const language = useSettings((s) => s.contentLanguage)
   const library = useLibrary()
-  const finished = useSync((s) => s.finished)
+  const finished = useFinished()
   const { liked, handled, last } = useEvening()
   const query = useDeck(answers)
 

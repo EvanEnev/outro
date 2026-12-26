@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path'
 import { z } from 'zod'
 
-const nameSchema = z.enum(['library', 'shikimori', 'letterboxd'])
+const nameSchema = z.enum(['library', 'shikimori', 'letterboxd', 'myshows', 'kinopoisk'])
 const folder = join(app.getPath('userData'), 'store')
 const fileOf = (name: unknown): string => join(folder, `${nameSchema.parse(name)}.json`)
 
@@ -24,6 +24,6 @@ export function readStore(name: unknown): string | null {
 export function writeStore(name: unknown, text: unknown): void {
   const file = fileOf(name)
   mkdirSync(folder, { recursive: true })
-  writeFileSync(file + '.tmp', z.string().parse(text))
+  writeFileSync(file + '.tmp', z.string().parse(text), { mode: 0o600 })
   renameSync(file + '.tmp', file)
 }
