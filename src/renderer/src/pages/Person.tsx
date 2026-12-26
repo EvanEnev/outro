@@ -1,24 +1,16 @@
 import { useState } from 'react'
-import {
-  IconChevronDown,
-  IconChevronUp,
-  IconDeviceTv,
-  IconMovie,
-  IconUser
-} from '@tabler/icons-react'
+import { IconDeviceTv, IconMovie, IconUser } from '@tabler/icons-react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Person as PersonData } from '@renderer/api/person'
 import FadeImage from '@renderer/components/global/FadeImage'
 import LoadError from '@renderer/components/global/LoadError'
 import Top from '@renderer/components/home/Top'
-import { Button } from '@renderer/components/ui/button'
+import Biography from '@renderer/components/person/Biography'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
 import { usePerson } from '@renderer/hooks/usePerson'
 import { formatDate, fullYears } from '@renderer/lib/watch'
-
-const LONG_BIOGRAPHY = 600
 
 export default function Person(): React.JSX.Element {
   const { id } = useParams()
@@ -36,7 +28,6 @@ export default function Person(): React.JSX.Element {
 
 function Profile({ data }: { data: PersonData }): React.JSX.Element {
   const { t, i18n } = useTranslation()
-  const [expanded, setExpanded] = useState(false)
   const [params, setParams] = useSearchParams()
   const work = data.works.find((w) => w.role === params.get('role')) ?? data.works[0]
   const kinds = (['movies', 'shows'] as const).filter((k) => work?.[k].length)
@@ -58,7 +49,6 @@ function Profile({ data }: { data: PersonData }): React.JSX.Element {
     { label: t('person.died'), value: data.deathday && date(data.deathday) },
     { label: t('person.place'), value: data.birthplace }
   ].filter((f) => f.value)
-  const long = data.biography.length > LONG_BIOGRAPHY
 
   return (
     <div className="flex flex-col gap-12">
@@ -70,7 +60,7 @@ function Profile({ data }: { data: PersonData }): React.JSX.Element {
             <IconUser className="text-muted-foreground absolute inset-0 m-auto size-16" />
           )}
         </div>
-        <div className="flex flex-col items-start gap-5">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-5">
           <h1 className="font-heading text-5xl font-bold tracking-tight">{data.name}</h1>
           <dl className="flex flex-wrap gap-x-10 gap-y-3">
             {facts.map(({ label, value }, i) => (
@@ -83,19 +73,7 @@ function Profile({ data }: { data: PersonData }): React.JSX.Element {
               </div>
             ))}
           </dl>
-          {data.biography ? (
-            <p
-              className={`text-foreground/85 max-w-[70ch] leading-relaxed whitespace-pre-line ${long && !expanded ? 'line-clamp-6' : ''}`}
-            >
-              {expanded ? data.biography : data.biography.replace(/\s*\n\s*/g, '\n')}
-            </p>
-          ) : null}
-          {long ? (
-            <Button variant="secondary" onClick={() => setExpanded(!expanded)}>
-              {expanded ? <IconChevronUp /> : <IconChevronDown />}
-              {t(expanded ? 'person.less' : 'person.more')}
-            </Button>
-          ) : null}
+          <Biography data={data} />
         </div>
       </div>
 

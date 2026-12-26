@@ -38,6 +38,7 @@ import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import { configFor } from '../../../shared/config.ts'
+import { parseBiography } from './biography.ts'
 import { mirrorUrl } from '../../../shared/tmdb.ts'
 import {
   chosenTracks,
@@ -978,4 +979,34 @@ test('mirrorUrl: зеркало с версией и путём или без н
   const image = 'https://image.tmdb.org/t/p/w342/a.jpg'
   assert.equal(mirrorUrl('https://b.red/t/p/', image), 'https://b.red/t/p/w342/a.jpg')
   assert.equal(mirrorUrl('https://c.dev/tmdb', image), 'https://c.dev/tmdb/t/p/w342/a.jpg')
+})
+
+test('биография: разделы с эмодзи разбираются, другой текст остаётся целым', () => {
+  const { about, awards, projects, facts } = parseBiography(
+    '💥Родилась в 1984-ом.\n\n🏆Главные награды🏆: Тони (2010) [Вид с моста], Эмми (2019, 2021) [Любовь, смерть и роботы], Звезда на Аллее славы (2012).\n\n🎬Главные проекты🎬: «Лжец, лжец» (1997), «Соник в кино»\n\n⭐Интересный факт⭐: Подала в суд: на Disney'
+  )
+  assert.equal(about, 'Родилась в 1984-ом.')
+  assert.deepEqual(
+    awards.map((a) => [a.name, a.year, a.work]),
+    [
+      ['Тони', '2010', 'Вид с моста'],
+      ['Эмми', '2019, 2021', 'Любовь, смерть и роботы'],
+      ['Звезда на Аллее славы', '2012', undefined]
+    ]
+  )
+  assert.deepEqual(
+    projects.map((p) => [p.name, p.year]),
+    [
+      ['Лжец, лжец', '1997'],
+      ['Соник в кино', undefined]
+    ]
+  )
+  assert.equal(facts, 'Подала в суд: на Disney')
+  const plain = 'Actor.\n\n🎸Хобби🎸: гитара'
+  assert.deepEqual(parseBiography(plain), {
+    about: 'Actor.\nХобби🎸: гитара',
+    awards: [],
+    projects: [],
+    facts: ''
+  })
 })
