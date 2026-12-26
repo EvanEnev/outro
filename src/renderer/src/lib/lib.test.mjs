@@ -38,6 +38,7 @@ import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import { configFor } from '../../../shared/config.ts'
+import { mirrorUrl } from '../../../shared/tmdb.ts'
 import {
   chosenTracks,
   isTorrentLink,
@@ -967,4 +968,14 @@ test('язык первого запуска берётся из системы'
   assert.deepEqual(languages('de-DE'), ['en-US', 'de-DE'])
   assert.deepEqual(languages('run-BI'), ['en-US', 'en-US'])
   assert.deepEqual(languages(''), ['en-US', 'en-US'])
+})
+
+test('mirrorUrl: зеркало с версией и путём или без них', () => {
+  const api = 'https://api.themoviedb.org/3/movie/603?language=ru-RU'
+  for (const mirror of ['http://a.top', 'http://a.top/', 'http://a.top/3', 'http://a.top/3/']) {
+    assert.equal(mirrorUrl(mirror, api), 'http://a.top/3/movie/603?language=ru-RU')
+  }
+  const image = 'https://image.tmdb.org/t/p/w342/a.jpg'
+  assert.equal(mirrorUrl('https://b.red/t/p/', image), 'https://b.red/t/p/w342/a.jpg')
+  assert.equal(mirrorUrl('https://c.dev/tmdb', image), 'https://c.dev/tmdb/t/p/w342/a.jpg')
 })

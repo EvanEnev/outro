@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useDetails } from '@renderer/hooks/useDetails'
 import { useSearchTitles } from '@renderer/hooks/useSearchTitles'
 import { useWatch } from '@renderer/hooks/useWatch'
+import TmdbImage from '@renderer/components/global/TmdbImage'
 import About from '@renderer/components/details/About'
 import Cast from '@renderer/components/details/Cast'
 import Episodes from '@renderer/components/details/Episodes'
@@ -158,7 +159,7 @@ function Title({
         {data.background ? (
           <>
             <FadeImage src={data.background} className="h-full w-full object-cover" />
-            <img
+            <TmdbImage
               src={data.background}
               alt=""
               className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"

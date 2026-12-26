@@ -11,7 +11,6 @@ import { registerStoreIpc } from './ipc/store'
 import { registerTorrServerIpc } from './ipc/torrserver'
 import { registerUpdatesIpc } from './ipc/updates'
 import { stopPlayer } from './services/player'
-import { answerProxyLogin, applyProxy } from './services/proxy'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -54,7 +53,7 @@ app.on('second-instance', () => {
   window?.focus()
 })
 
-app.whenReady().then(async () => {
+app.whenReady().then(() => {
   registerAnimeIpc()
   registerConfigIpc()
   registerHttpIpc()
@@ -69,8 +68,6 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  answerProxyLogin()
-  await applyProxy()
   createWindow()
 
   app.on('activate', function () {

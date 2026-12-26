@@ -1,4 +1,4 @@
-const BASE = 'https://image.tmdb.org/t/p'
+export const TMDB_IMAGES = 'https://image.tmdb.org/t/p'
 
 type ImageSize =
   | 'w92'
@@ -13,5 +13,5 @@ type ImageSize =
   | 'original'
 
 export function imageUrl(path: string | null, size: ImageSize = 'w342'): string | null {
-  return path ? `${BASE}/${size}${path}` : null
+  return path ? `${TMDB_IMAGES}/${size}${path}` : null
 }

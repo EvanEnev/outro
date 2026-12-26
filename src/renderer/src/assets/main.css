@@ -206,6 +206,7 @@
   button:not(:disabled),
   [role='button'],
   [role='checkbox'],
+  [role='switch'],
   ::-webkit-search-cancel-button {
     cursor: pointer;
   }

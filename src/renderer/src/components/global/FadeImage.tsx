@@ -1,3 +1,4 @@
+import TmdbImage from '@renderer/components/global/TmdbImage'
 import { cn } from '@renderer/lib/utils'
 
 const show = (img: HTMLImageElement): void => void (img.dataset.loaded = '')
@@ -7,8 +8,7 @@ export default function FadeImage({
   ...props
 }: React.ComponentProps<'img'>): React.JSX.Element {
   return (
-    <img
-      alt=""
+    <TmdbImage
       {...props}
       ref={(img) => {
         if (img?.complete) show(img)

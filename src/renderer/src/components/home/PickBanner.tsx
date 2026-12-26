@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import TmdbImage from '@renderer/components/global/TmdbImage'
 import type { CardItem } from '@renderer/components/home/Top'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
@@ -11,7 +12,7 @@ export default function PickBanner({ items = [] }: { items?: CardItem[] }): Reac
     <section className="bg-card mx-12 flex items-center gap-6 rounded-xl px-7 py-5">
       <div className="flex w-32 shrink-0 justify-center" aria-hidden>
         {items.slice(0, 3).map((item, i) => (
-          <img
+          <TmdbImage
             key={item.id}
             src={item.poster ?? undefined}
             alt=""

@@ -13,6 +13,7 @@ import type { Page } from '@renderer/api/cards'
 import { getSimilar } from '@renderer/api/pick'
 import FadeImage from '@renderer/components/global/FadeImage'
 import LoadError from '@renderer/components/global/LoadError'
+import TmdbImage from '@renderer/components/global/TmdbImage'
 import ItemCard from '@renderer/components/home/ItemCard'
 import type { CardItem } from '@renderer/components/home/Top'
 import SwipeCard from '@renderer/components/pick/SwipeCard'
@@ -167,7 +168,7 @@ function Deck({ answers }: { answers: Answers }): React.JSX.Element {
           <span className="text-foreground/70">{t('pick.tonight')}</span>
           {Array.from({ length: ENOUGH }, (_, i) =>
             liked[i] ? (
-              <img
+              <TmdbImage
                 key={i}
                 src={liked[i].poster!}
                 alt={liked[i].title}

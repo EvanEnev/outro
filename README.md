@@ -25,6 +25,7 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
 - **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
 - **Sync.** Two-way with Shikimori; import from and export to Letterboxd. Your ratings are sent there too.
+- **Mirrors.** If TMDB does not open, its data and posters can come from mirrors.
 - **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr.
 
 <table>
@@ -74,7 +75,7 @@ Any other player can be selected as a file in the settings.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.
 - Ratings are only sent: they are not loaded from Shikimori or Letterboxd. A season rating is sent to Shikimori if the season has its own page there.
 - On Linux, tracking progress in players other than mpv and VLC needs `busctl` from systemd.
-- SOCKS proxies with a password are not supported; http and https ones are.
+- The owner of a TMDB mirror can see what you open.
 - The Shikimori token is stored in a file only the owner can read, but it is not encrypted.
 - When a season is split into parts on Shikimori, the second part is picked up only after its page has been opened.
 

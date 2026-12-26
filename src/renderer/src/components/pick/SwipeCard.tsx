@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import TmdbImage from '@renderer/components/global/TmdbImage'
 import Facts from '@renderer/components/details/Facts'
 import type { CardItem } from '@renderer/components/home/Top'
 import { cn } from '@renderer/lib/utils'
@@ -74,7 +75,7 @@ export default function SwipeCard({
           : 'translate-y-5 scale-95 brightness-60'
       )}
     >
-      <img
+      <TmdbImage
         src={item.poster!}
         alt=""
         draggable={false}

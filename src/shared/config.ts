@@ -13,9 +13,10 @@ export const configSchema = z.object({
   parserUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ })]).catch(''),
   parserKey: z.string().catch(''),
   shikimoriSync: z.boolean().catch(true),
-  proxy: z.union([z.literal(''), z.url({ protocol: /^(https?|socks[45])$/ })]).catch(''),
-  proxyLogin: z.string().catch(''),
-  proxyPassword: z.string().catch('')
+  tmdbApiMirror: z.boolean().catch(false),
+  tmdbApiUrl: z.url({ protocol: /^https?$/ }).catch('http://tmdb-api.rootu.top'),
+  tmdbImagesMirror: z.boolean().catch(false),
+  tmdbImagesUrl: z.url({ protocol: /^https?$/ }).catch('https://imagetmdb.cub.red')
 })
 
 export type Config = z.infer<typeof configSchema>

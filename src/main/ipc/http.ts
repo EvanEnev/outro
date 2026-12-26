@@ -6,11 +6,11 @@ import { shikimoriFetch } from '../services/shikimori'
 import { torrServerFetch } from '../services/torrserver'
 
 function senderFor(url: string): typeof shikimoriFetch | undefined {
-  const { torrServer, parserUrl } = getConfig()
+  const { torrServer, parserUrl, tmdbApiMirror, tmdbApiUrl } = getConfig()
   const { hostname, origin } = new URL(url)
   if (hostname === new URL(torrServer).hostname) return torrServerFetch
   if (origin === SHIKIMORI_URL) return shikimoriFetch
-  const others = [parserUrl, LETTERBOXD_URL]
+  const others = [LETTERBOXD_URL, parserUrl, tmdbApiMirror && tmdbApiUrl]
   return others.some((base) => base && new URL(base).origin === origin) ? net.fetch : undefined
 }
 

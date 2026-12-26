@@ -16,7 +16,7 @@ export default function LoadError({ onRetry }: { onRetry: () => unknown }): Reac
         </Button>
         <Button variant="ghost" nativeButton={false} render={<Link to="/settings/general" />}>
           <IconNetwork />
-          {t('error.proxy')}
+          {t('error.mirror')}
         </Button>
       </div>
     </div>

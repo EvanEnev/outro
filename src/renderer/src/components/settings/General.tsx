@@ -1,8 +1,9 @@
-import { IconLanguage, IconNetwork, IconWorld } from '@tabler/icons-react'
+import { IconLanguage, IconWorld } from '@tabler/icons-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import SavedInput from '@renderer/components/settings/SavedInput'
 import SettingLabel from '@renderer/components/settings/SettingLabel'
+import SwitchField from '@renderer/components/settings/SwitchField'
 import {
   Combobox,
   ComboboxContent,
@@ -78,15 +79,44 @@ function LanguageField({
   )
 }
 
-export default function General(): React.JSX.Element {
+function MirrorField({ kind }: { kind: 'Api' | 'Images' }): React.JSX.Element {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
-  const { language, contentLanguage, proxy, proxyLogin, proxyPassword } = useSettings()
+  const enabled = useSettings((s) => s[`tmdb${kind}Mirror`])
+  const url = useSettings((s) => s[`tmdb${kind}Url`])
+  const reload = (): void => void queryClient.invalidateQueries()
 
-  const saveProxy = async (patch: Partial<Config>): Promise<void> => {
-    await updateSettings(patch)
-    await queryClient.invalidateQueries()
-  }
+  return (
+    <>
+      <SwitchField
+        field={`tmdb${kind}Mirror`}
+        label={t(`settings.mirror-${kind}`)}
+        hint={t(`settings.mirror-${kind}-hint`)}
+        onSaved={reload}
+      />
+      {enabled ? (
+        <Field>
+          <SettingLabel field={`tmdb${kind}Url`} htmlFor={`mirror-${kind}`}>
+            {t('settings.address')}
+          </SettingLabel>
+          <SavedInput
+            id={`mirror-${kind}`}
+            type="url"
+            required
+            pattern="https?://.+"
+            value={url}
+            rule={t('settings.mirror-rule')}
+            onSave={(next) => void updateSettings({ [`tmdb${kind}Url`]: next }).then(reload)}
+          />
+        </Field>
+      ) : null}
+    </>
+  )
+}
+
+export default function General(): React.JSX.Element {
+  const { t } = useTranslation()
+  const { language, contentLanguage } = useSettings()
 
   return (
     <>
@@ -109,52 +139,8 @@ export default function General(): React.JSX.Element {
         value={contentLanguage}
         onChange={(code) => updateSettings({ contentLanguage: code as Config['contentLanguage'] })}
       />
-      <Field>
-        <SettingLabel field="proxy" htmlFor="proxy">
-          <IconNetwork />
-          {t('settings.proxy')}
-        </SettingLabel>
-        <SavedInput
-          id="proxy"
-          type="url"
-          value={proxy}
-          pattern="(https?|socks[45])://[^\s:@\/]+:\d+/?"
-          placeholder="socks5://127.0.0.1:1080"
-          rule={t('settings.proxy-rule')}
-          onSave={(url) => {
-            const sameHost = url && proxy && new URL(url).hostname === new URL(proxy).hostname
-            void saveProxy({ proxy: url, ...(!sameHost && { proxyLogin: '', proxyPassword: '' }) })
-          }}
-        />
-        <FieldDescription>{t('settings.proxy-hint')}</FieldDescription>
-      </Field>
-      {/^https?:/.test(proxy) ? (
-        <div className="grid grid-cols-2 gap-4">
-          <Field>
-            <SettingLabel field="proxyLogin" htmlFor="proxy-login">
-              {t('settings.login')}
-            </SettingLabel>
-            <SavedInput
-              key={proxyLogin}
-              id="proxy-login"
-              value={proxyLogin}
-              onSave={(login) => void saveProxy({ proxyLogin: login })}
-            />
-          </Field>
-          <Field>
-            <SettingLabel field="proxyPassword" htmlFor="proxy-password">
-              {t('settings.password')}
-            </SettingLabel>
-            <SavedInput
-              key={proxyPassword}
-              id="proxy-password"
-              type="password"
-              value={proxyPassword}
-              onSave={(password) => void saveProxy({ proxyPassword: password })}
-            />
-          </Field>
-        </div>
-      ) : null}
+      <MirrorField kind="Api" />
+      <MirrorField kind="Images" />
       <FieldDescription>
         <Trans
           i18nKey="settings.sources"
