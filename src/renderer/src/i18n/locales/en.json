@@ -59,8 +59,7 @@
       "general": "General",
       "player": "Player",
       "torrents": "Torrents",
-      "shikimori": "Shikimori",
-      "letterboxd": "Letterboxd",
+      "integrations": "Integrations",
       "data": "Move data"
     },
     "content-language-hint": "Titles, descriptions and posters are shown in it.",

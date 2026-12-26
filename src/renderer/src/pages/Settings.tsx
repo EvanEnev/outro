@@ -1,9 +1,8 @@
 import {
   IconAdjustments,
-  IconBrandLetterboxd,
   IconMagnet,
   IconPlayerPlay,
-  IconTorii,
+  IconPlugConnected,
   IconTransfer
 } from '@tabler/icons-react'
 import { ViewTransition } from 'react'
@@ -11,9 +10,8 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, useParams } from 'react-router-dom'
 import Data from '@renderer/components/settings/Data'
 import General from '@renderer/components/settings/General'
-import Letterboxd from '@renderer/components/settings/Letterboxd'
+import Integrations from '@renderer/components/settings/Integrations'
 import Player from '@renderer/components/settings/Player'
-import Shikimori from '@renderer/components/settings/Shikimori'
 import Torrents from '@renderer/components/settings/Torrents'
 import { FieldGroup } from '@renderer/components/ui/field'
 import { cn } from '@renderer/lib/utils'
@@ -22,8 +20,7 @@ const sections = {
   general: { Section: General, Icon: IconAdjustments },
   player: { Section: Player, Icon: IconPlayerPlay },
   torrents: { Section: Torrents, Icon: IconMagnet },
-  shikimori: { Section: Shikimori, Icon: IconTorii },
-  letterboxd: { Section: Letterboxd, Icon: IconBrandLetterboxd },
+  integrations: { Section: Integrations, Icon: IconPlugConnected },
   data: { Section: Data, Icon: IconTransfer }
 }
 const names = Object.keys(sections) as (keyof typeof sections)[]
@@ -67,7 +64,10 @@ export default function Settings(): React.JSX.Element {
         <ViewTransition key={current}>
           <section
             aria-label={t(`settings.sections.${current}`)}
-            className="max-w-xl min-w-0 flex-1 pt-2 text-pretty"
+            className={cn(
+              'min-w-0 flex-1 pt-2 text-pretty',
+              current !== 'integrations' && 'max-w-xl'
+            )}
           >
             <FieldGroup className="gap-12">
               <Section />

@@ -59,8 +59,7 @@
       "general": "Общие",
       "player": "Плеер",
       "torrents": "Раздачи",
-      "shikimori": "Shikimori",
-      "letterboxd": "Letterboxd",
+      "integrations": "Интеграции",
       "data": "Перенос данных"
     },
     "content-language-hint": "На нём показываются названия, описания и постеры.",
