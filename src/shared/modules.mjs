@@ -3,6 +3,13 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createServer } from 'vite'
 
+// The app leaves timers for a minute ahead, and the tests must not wait for them
+const later = globalThis.setTimeout
+globalThis.setTimeout = (run, ms, ...args) => {
+  const timer = later(run, ms, ...args)
+  return ms >= 60_000 ? timer.unref() : timer
+}
+
 /** Loads the app's own modules in tests: with the aliases, and with a folder of its own instead of Electron */
 export async function modules() {
   const userData = mkdtempSync(join(tmpdir(), 'outro-test-'))
