@@ -32,7 +32,6 @@ interface TopProps {
   }
   grid?: boolean
   marks?: boolean
-  onRemove?: (item: CardItem) => void
   actions?: (item: CardItem) => React.ReactNode
 }
 
@@ -77,7 +76,6 @@ export default function Top({
   query,
   grid = false,
   marks = true,
-  onRemove,
   actions
 }: TopProps): React.JSX.Element {
   const { t } = useTranslation()
@@ -88,7 +86,7 @@ export default function Top({
     viewport?.scrollBy({ left: direction * viewport.clientWidth * 0.8, behavior: 'smooth' })
   }
 
-  const watched = useWatchedKeys((marks && !onRemove && query.data) || [])
+  const watched = useWatchedKeys((marks && query.data) || [])
   const items: (CardItem | undefined)[] = [
     ...(query.data ?? []),
     ...Array(!query.data || query.isFetchingNextPage ? 12 : 0).fill(undefined)
@@ -98,8 +96,7 @@ export default function Top({
       data={item}
       list={query.data}
       key={item ? cardKey(item) : i}
-      watched={marks && !onRemove && item && watched.has(cardKey(item))}
-      onRemove={onRemove}
+      watched={marks && item && watched.has(cardKey(item))}
     >
       {item && actions?.(item)}
     </ItemCard>

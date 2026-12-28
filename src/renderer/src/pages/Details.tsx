@@ -1,15 +1,16 @@
-import { useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useDetails } from '@renderer/hooks/useDetails'
 import { useSearchTitles } from '@renderer/hooks/useSearchTitles'
 import { useWatch } from '@renderer/hooks/useWatch'
 import { saveOpened } from '@renderer/store/saving'
-import { cancelDubbing } from '@renderer/store/watching'
+import { cancelDubbing, useWatching } from '@renderer/store/watching'
 import TmdbImage from '@renderer/components/global/TmdbImage'
 import About from '@renderer/components/details/About'
 import Cast from '@renderer/components/details/Cast'
 import Episodes from '@renderer/components/details/Episodes'
 import Neighbors from '@renderer/components/details/Neighbors'
+import Logo from '@renderer/components/details/Logo'
 import Facts from '@renderer/components/details/Facts'
 import Parts from '@renderer/components/details/Parts'
 import Rating from '@renderer/components/details/Rating'
@@ -26,11 +27,8 @@ import {
   airedEpisodes,
   allWatched,
   cardKey,
-  entryKey,
-  formatTime,
-  isFinished,
-  lastEntry,
-  nextEpisode,
+  watchLabel,
+  whatNext,
   type Season
 } from '@renderer/lib/watch'
 import type { Theme } from '@renderer/lib/collections'
@@ -154,10 +152,8 @@ function Title({
   }, [])
 
   const isFavorite = favorites.some((f) => cardKey(f) === cardKey(item))
-  const last = lastEntry(history, item)
-  const episode = nextEpisode(data.seasons, last)
-  const entry = history[entryKey(item, episode)]
-  const resumeAt = entry && !isFinished(entry) ? entry.position : 0
+  const next = whatNext(history, item, data.seasons)
+  const { last, episode, entry } = next
 
   const all = type === 'tv' ? airedEpisodes(data.seasons) : [undefined]
   const watched = allWatched(history, item, all)
@@ -173,6 +169,16 @@ function Title({
 
   const openPage = useEffectEvent(() => data.japanese && requestSync(item))
   useEffect(() => void openPage(), [])
+
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const play = useEffectEvent(() => {
+    if (!state?.play || useWatching.getState().opening) return
+    // Coming back to this page must not start the video again
+    void navigate('.', { replace: true, state: null })
+    watch(episode)
+  })
+  useEffect(() => play(), [])
 
   return (
     <div className="-mt-24">
@@ -195,17 +201,7 @@ function Title({
       </div>
 
       <section className="relative flex min-h-screen w-full flex-col items-start justify-end gap-5 px-12 pt-24 pb-16">
-        {data.logo ? (
-          <FadeImage
-            src={data.logo}
-            alt={data.title}
-            className="max-h-44 w-auto max-w-md object-contain object-left"
-          />
-        ) : (
-          <h1 className="font-heading max-w-3xl text-5xl font-bold tracking-tight text-balance">
-            {data.title}
-          </h1>
-        )}
+        <Logo data={data} />
         <Facts type={type} data={data} />
         <div className="mt-2 flex flex-wrap gap-3">
           <Button
@@ -215,15 +211,7 @@ function Title({
             onClick={() => watch(episode)}
           >
             <IconPlayerPlayFilled />
-            {opening
-              ? t(dubbing ? 'kodik.dubbing' : 'player.opening')
-              : [
-                  t(resumeAt ? 'details.continue' : 'details.watch'),
-                  episode && `S${episode.season}E${episode.episode}`,
-                  resumeAt ? formatTime(resumeAt) : null
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+            {opening ? t(dubbing ? 'kodik.dubbing' : 'player.opening') : watchLabel(t, next)}
           </Button>
           {dubbing ? (
             <Button

@@ -6,7 +6,7 @@ import { ageRating } from '@renderer/lib/age'
 import { universeOf } from '@renderer/lib/collections'
 import { pickCrew, readableNames } from '@renderer/lib/crew'
 import { searchTitles } from '@renderer/lib/torrents'
-import { lastAired, toSeasons, type EpisodeRef, type Season } from '@renderer/lib/watch'
+import { fromTmdb, lastAired, toSeasons, type EpisodeRef, type Season } from '@renderer/lib/watch'
 import { ContentDetails, Episode } from '@renderer/pages/Details'
 import type { Config } from '../../../shared/config'
 
@@ -214,17 +214,42 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
   }
 }
 
-const FRESH = 14 * 24 * 60 * 60 * 1000
+const DAY = 24 * 60 * 60 * 1000
+const FRESH = 14 * DAY
+const SOON = 30 * DAY
 
-export async function getNewEpisode(
+export interface DatedEpisode {
+  episode: EpisodeRef
+  date: string
+}
+
+/** The episode that is just out and the one that is coming soon */
+export async function getEpisodeDates(
   id: number,
   contentLanguage: string
-): Promise<{ episode: EpisodeRef; date: string } | null> {
-  const last = (await tmdb.tvShows.details(id)).last_episode_to_air as { air_date?: string } | null
-  const date = last?.air_date
-  if (!date || Date.now() - Date.parse(date) > FRESH) return null
-  const episode = lastAired((await getTv(id, contentLanguage)).seasons)
-  return episode ? { episode, date } : null
+): Promise<{ aired?: DatedEpisode; coming?: DatedEpisode }> {
+  const res = await tmdb.tvShows.details(id)
+  const last = res.last_episode_to_air as { air_date?: string } | null
+  const next = res.next_episode_to_air as {
+    air_date?: string
+    season_number: number
+    episode_number: number
+  } | null
+  const fresh = last?.air_date && Date.now() - Date.parse(last.air_date) <= FRESH
+  const soon = next?.air_date && Date.parse(next.air_date) - Date.now() <= SOON
+  if (!fresh && !soon) return {}
+
+  const { seasons } = await getTv(id, contentLanguage)
+  const episode = fresh ? lastAired(seasons) : undefined
+  return {
+    aired: episode && { episode, date: last!.air_date! },
+    coming: soon
+      ? {
+          episode: fromTmdb(seasons, { season: next.season_number, episode: next.episode_number }),
+          date: next.air_date!
+        }
+      : undefined
+  }
 }
 
 export async function getEpisodes(

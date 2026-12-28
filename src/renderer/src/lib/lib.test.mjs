@@ -6,6 +6,7 @@ import {
   continueWatching,
   downloadedTitles,
   formatTime,
+  fromTmdb,
   fullYears,
   isMain,
   isWatched,
@@ -385,6 +386,10 @@ test('сезоны аниме: деление одного сезона TMDB п�
   assert.deepEqual(nextEpisode(split, watched(1, 2)), { season: 2, episode: 1 })
   assert.deepEqual(nextEpisode(split, watched(3, 1)), { season: 3, episode: 1 })
   assert.equal(toSeasons(raw, undefined, dates.slice(0, 2))[1].name, 'Сезон 1')
+
+  assert.deepEqual(fromTmdb(split, { season: 1, episode: 2 }), { season: 1, episode: 2 })
+  assert.deepEqual(fromTmdb(split, { season: 1, episode: 6 }), { season: 3, episode: 2 })
+  assert.deepEqual(fromTmdb(split, { season: 2, episode: 1 }), { season: 2, episode: 1 })
 })
 
 test('searchTitles, animeByDate', () => {

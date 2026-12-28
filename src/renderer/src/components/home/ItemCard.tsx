@@ -1,8 +1,7 @@
-import { IconCheck, IconMovie, IconX } from '@tabler/icons-react'
+import { IconCheck, IconMovie } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import FadeImage from '@renderer/components/global/FadeImage'
 import { CardItem } from '@renderer/components/home/Top'
-import { Button } from '@renderer/components/ui/button'
 import { Link } from 'react-router-dom'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import WatchProgress from '@renderer/components/home/WatchProgress'
@@ -13,13 +12,11 @@ export default function ItemCard({
   data,
   list,
   watched = false,
-  onRemove,
   children
 }: {
   data?: CardItem
   list?: CardItem[]
   watched?: boolean
-  onRemove?: (item: CardItem) => void
   /** Buttons over the card */
   children?: React.ReactNode
 }): React.JSX.Element {
@@ -65,17 +62,6 @@ export default function ItemCard({
           <span className="text-muted-foreground line-clamp-2">{data.subtitle}</span>
         ) : null}
       </Link>
-      {onRemove ? (
-        <Button
-          size="icon-sm"
-          variant="secondary"
-          className="absolute top-2 right-2 rounded-full"
-          aria-label={t('home.remove', { title: data.title })}
-          onClick={() => onRemove(data)}
-        >
-          <IconX />
-        </Button>
-      ) : null}
       {children}
     </div>
   )

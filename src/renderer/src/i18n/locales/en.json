@@ -2,11 +2,13 @@
   "home": {
     "continue": "Continue watching",
     "remove": "Remove “{{title}}” from continue watching",
-    "movies": "Popular movies",
-    "tv": "Popular series",
-    "anime": "Top anime on MyAnimeList",
-    "new-episodes": "New episodes from favorites",
-    "airing": "Anime airing now"
+    "episodes": "New and upcoming episodes",
+    "coming": "{{episode}} is out {{date}}",
+    "aired": "{{episode}} came out {{date}}",
+    "waiting": "Waiting for you",
+    "because": "Because you watched {{title}}",
+    "trending": "Trending now",
+    "details": "Details"
   },
   "nav": {
     "home": "Home",

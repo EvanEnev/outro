@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import type { CardItem } from '@renderer/components/home/Top'
 import type { Wanted } from '@renderer/lib/releases'
 import type { Mix } from '@renderer/lib/torrents'
@@ -242,6 +243,12 @@ export function episodesAfter(seasons: Season[], ref: EpisodeRef, count: number)
   return at < 0 ? [] : all.slice(at + 1, at + 1 + count)
 }
 
+/** An episode in the numbers of TMDB, where a season may hold several of the app's */
+export function fromTmdb(seasons: Season[], { season, episode }: EpisodeRef): EpisodeRef {
+  const own = seasons.findLast((s) => s.source.season === season && s.source.offset < episode)
+  return own ? { season: own.number, episode: episode - own.source.offset } : { season, episode }
+}
+
 export function lastAired(seasons: Season[]): EpisodeRef | undefined {
   const season = seasons.findLast((s) => s.number > 0 && s.aired > 0)
   return season && { season: season.number, episode: season.first + season.aired - 1 }
@@ -262,8 +269,32 @@ export function nextEpisode(seasons: Season[], last?: WatchEntry): EpisodeRef | 
   return first && { season: first.number, episode: 1 }
 }
 
+export interface WhatNext {
+  last?: WatchEntry
+  episode?: EpisodeRef
+  entry?: WatchEntry
+  resumeAt: number
+}
+
+export function whatNext(history: History, item: CardItem, seasons: Season[]): WhatNext {
+  const last = lastEntry(history, item)
+  const episode = nextEpisode(seasons, last)
+  const entry = history[entryKey(item, episode)]
+  const resumeAt = entry && !isFinished(entry) ? Math.floor(entry.position) : 0
+  return { last, episode, entry, resumeAt }
+}
+
 export const formatTime = (seconds: number): string =>
   new Date(seconds * 1000).toISOString().slice(11, 19).replace(/^00:/, '')
+
+export const watchLabel = (t: TFunction, { episode, resumeAt }: WhatNext): string =>
+  [
+    t(resumeAt ? 'details.continue' : 'details.watch'),
+    episode && `S${episode.season}E${episode.episode}`,
+    resumeAt ? formatTime(resumeAt) : null
+  ]
+    .filter(Boolean)
+    .join(' ')
 
 export const formatDate = (date: string, language: string): string =>
   new Date(date).toLocaleDateString(language, { dateStyle: 'long', timeZone: 'UTC' })
