@@ -12,6 +12,8 @@ export const api = {
     timeout?: number
   ): Promise<{ status: number; headers: Record<string, string>; body: string }> =>
     ipcRenderer.invoke('http:fetch', url, opts, timeout),
+  /** Whether the internet works, not just the local network */
+  online: (): Promise<boolean> => ipcRenderer.invoke('http:online'),
   config: {
     get: (): Promise<Config> => ipcRenderer.invoke('config:get'),
     set: (patch: Partial<Config>): Promise<Config> => ipcRenderer.invoke('config:set', patch),
@@ -57,7 +59,19 @@ export const api = {
     pickFolder: (): Promise<string | null> => ipcRenderer.invoke('files:pickFolder'),
     save: (request: SaveRequest): Promise<{ file?: string | null; problem?: DubProblem }> =>
       ipcRenderer.invoke('files:save', request),
-    cancel: (id: string): Promise<void> => ipcRenderer.invoke('files:cancel', id),
+    /** A free name in the folder for `save` */
+    target: (folder: string, name: string, merged: boolean): Promise<string> =>
+      ipcRenderer.invoke('files:target', folder, name, merged),
+    cancel: (id: string, file?: string): Promise<void> =>
+      ipcRenderer.invoke('files:cancel', id, file),
+    /** Free bytes on the disk with this path */
+    space: (path: string): Promise<number> => ipcRenderer.invoke('files:space', path),
+    /** Deletes saved files for good */
+    remove: (files: string[]): Promise<void> => ipcRenderer.invoke('files:remove', files),
+    /** All the images to have without the network; the others are deleted */
+    keepImages: (urls: string[]): Promise<void> => ipcRenderer.invoke('files:keepImages', urls),
+    /** Those of the files that are still on the disk */
+    existing: (files: string[]): Promise<string[]> => ipcRenderer.invoke('files:existing', files),
     show: (file: string): Promise<void> => ipcRenderer.invoke('files:show', file),
     onProgress: (cb: (id: string, share: number) => void): void => {
       ipcRenderer.on('files:progress', (_e, id, share) => cb(id, share))

@@ -33,6 +33,7 @@ interface TopProps {
   grid?: boolean
   marks?: boolean
   onRemove?: (item: CardItem) => void
+  actions?: (item: CardItem) => React.ReactNode
 }
 
 export function More({
@@ -76,7 +77,8 @@ export default function Top({
   query,
   grid = false,
   marks = true,
-  onRemove
+  onRemove,
+  actions
 }: TopProps): React.JSX.Element {
   const { t } = useTranslation()
   const rail = useRef<HTMLElement>(null)
@@ -98,7 +100,9 @@ export default function Top({
       key={item ? cardKey(item) : i}
       watched={marks && !onRemove && item && watched.has(cardKey(item))}
       onRemove={onRemove}
-    />
+    >
+      {item && actions?.(item)}
+    </ItemCard>
   ))
 
   if (grid) {

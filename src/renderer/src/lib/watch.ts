@@ -1,5 +1,6 @@
 import type { CardItem } from '@renderer/components/home/Top'
 import type { Wanted } from '@renderer/lib/releases'
+import type { Mix } from '@renderer/lib/torrents'
 import type { Tracks } from '../../../shared/player'
 
 export interface EpisodeRef {
@@ -235,6 +236,12 @@ export const airedEpisodes = (seasons: Season[]): EpisodeRef[] =>
       Array.from({ length: s.aired }, (_, i) => ({ season: s.number, episode: s.first + i }))
     )
 
+export function episodesAfter(seasons: Season[], ref: EpisodeRef, count: number): EpisodeRef[] {
+  const all = airedEpisodes(seasons)
+  const at = all.findIndex((e) => e.season === ref.season && e.episode === ref.episode)
+  return at < 0 ? [] : all.slice(at + 1, at + 1 + count)
+}
+
 export function lastAired(seasons: Season[]): EpisodeRef | undefined {
   const season = seasons.findLast((s) => s.number > 0 && s.aired > 0)
   return season && { season: season.number, episode: season.first + season.aired - 1 }
@@ -263,3 +270,56 @@ export const formatDate = (date: string, language: string): string =>
 
 export const fullYears = (from: string, to: string): number =>
   Number(to.slice(0, 4)) - Number(from.slice(0, 4)) - Number(to.slice(5, 10) < from.slice(5, 10))
+
+export interface Download {
+  item: CardItem
+  episode?: EpisodeRef
+  /** Where it is on the disk */
+  file: string
+  savedAt: number
+  /** Where it came from: the torrent, the number and the path of the file in it */
+  hash: string
+  id: number
+  path: string
+  size: number
+  mix: Mix
+  /** Stands for the movie or the episode, unlike samples and extras */
+  main: boolean
+}
+
+interface Saved {
+  file: { length: number }
+  episode?: EpisodeRef
+}
+
+/** Samples and extras come with the video they belong to and must not take its place */
+export function isMain(item: CardItem, { file, episode }: Saved, all: Saved[]): boolean {
+  if (item.type === 'tv' && !episode) return false
+  const key = entryKey(item, episode)
+  return all.every((o) => entryKey(item, o.episode) !== key || o.file.length <= file.length)
+}
+
+export const totalSize = (downloads: Download[]): number =>
+  downloads.reduce((sum, d) => sum + d.size, 0)
+
+export interface DownloadedTitle {
+  item: CardItem
+  episodes: number
+  /** Samples and extras come along with the title and are deleted with it */
+  files: Download[]
+}
+
+export function downloadedTitles(downloads: Download[]): DownloadedTitle[] {
+  const titles = new Map<string, { item: CardItem; keys: Set<string> }>()
+  for (const { item, episode, main } of downloads.toSorted((a, b) => b.savedAt - a.savedAt)) {
+    if (!main) continue
+    const own = titles.get(cardKey(item)) ?? { item, keys: new Set() }
+    if (episode) own.keys.add(entryKey(item, episode))
+    titles.set(cardKey(item), own)
+  }
+  return [...titles].map(([key, { item, keys }]) => ({
+    item,
+    episodes: keys.size,
+    files: downloads.filter((d) => cardKey(d.item) === key)
+  }))
+}

@@ -139,6 +139,11 @@ export default function General(): React.JSX.Element {
         value={contentLanguage}
         onChange={(code) => updateSettings({ contentLanguage: code as Config['contentLanguage'] })}
       />
+      <SwitchField
+        field="offline"
+        label={t('settings.offline')}
+        hint={t('settings.offline-hint')}
+      />
       <MirrorField kind="Api" />
       <MirrorField kind="Images" />
       <FieldDescription>

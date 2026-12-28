@@ -1,11 +1,12 @@
 import { app, ipcMain, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { RELEASES_URL } from '../../shared/updates'
+import { getConfig } from '../services/config'
 
 const isMac = process.platform === 'darwin'
 
 async function findUpdate(): Promise<string | null> {
-  if (!app.isPackaged) return null
+  if (!app.isPackaged || getConfig().offline) return null
   // macOS installs updates only into apps signed with an Apple certificate, and ours is not
   autoUpdater.autoDownload = !isMac
   const found = await autoUpdater.checkForUpdatesAndNotify()

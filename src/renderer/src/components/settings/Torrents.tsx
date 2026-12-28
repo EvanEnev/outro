@@ -1,4 +1,11 @@
-import { IconSearch, IconServer2 } from '@tabler/icons-react'
+import {
+  IconDownload,
+  IconFolder,
+  IconFolderOpen,
+  IconSearch,
+  IconServer2,
+  IconX
+} from '@tabler/icons-react'
 import { useQuery, useQueryClient, type FetchQueryOptions } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { checkServer, type ServerCheck } from '@renderer/api/torrserver'
@@ -6,6 +13,7 @@ import SavedInput from '@renderer/components/settings/SavedInput'
 import SettingLabel from '@renderer/components/settings/SettingLabel'
 import { Button } from '@renderer/components/ui/button'
 import { Field, FieldDescription, FieldLegend, FieldSet } from '@renderer/components/ui/field'
+import { Input } from '@renderer/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -127,6 +135,89 @@ function Server(): React.JSX.Element {
   )
 }
 
+function SaveFolder(): React.JSX.Element {
+  const { t } = useTranslation()
+  const saveFolder = useSettings((s) => s.saveFolder)
+
+  return (
+    <Field>
+      <SettingLabel field="saveFolder" htmlFor="save-folder">
+        <IconFolder />
+        {t('settings.save-folder')}
+      </SettingLabel>
+      <div className="flex gap-2">
+        <Input
+          id="save-folder"
+          readOnly
+          className="min-w-0 flex-1"
+          value={saveFolder}
+          placeholder={t('settings.save-folder-ask')}
+        />
+        {saveFolder ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('settings.save-folder-clear')}
+            title={t('settings.save-folder-clear')}
+            onClick={() => void updateSettings({ saveFolder: '' })}
+          >
+            <IconX />
+          </Button>
+        ) : null}
+        <Button
+          variant="secondary"
+          onClick={async () => {
+            const folder = await window.api.files.pickFolder()
+            if (folder) await updateSettings({ saveFolder: folder })
+          }}
+        >
+          <IconFolderOpen />
+          {t('settings.save-folder-pick')}
+        </Button>
+      </div>
+      <FieldDescription>{t('settings.save-folder-hint')}</FieldDescription>
+    </Field>
+  )
+}
+
+function SaveNext(): React.JSX.Element {
+  const { t } = useTranslation()
+  const { saveNext, saveFolder } = useSettings()
+  const counts = [0, 1, 2, 3].map((count) => ({
+    value: count,
+    label: count ? t('settings.save-next-count', { count }) : t('settings.save-next-off')
+  }))
+
+  return (
+    <Field>
+      <SettingLabel field="saveNext" htmlFor="save-next">
+        <IconDownload />
+        {t('settings.save-next')}
+      </SettingLabel>
+      <Select
+        items={counts}
+        value={saveFolder ? saveNext : 0}
+        disabled={!saveFolder}
+        onValueChange={(value) => value !== null && void updateSettings({ saveNext: value })}
+      >
+        <SelectTrigger id="save-next">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false}>
+          {counts.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldDescription>
+        {t(saveFolder ? 'settings.save-next-hint' : 'settings.save-next-folder')}
+      </FieldDescription>
+    </Field>
+  )
+}
+
 export default function Torrents(): React.JSX.Element {
   const { t } = useTranslation()
   const { parserType, parserUrl, parserKey } = useSettings()
@@ -189,6 +280,8 @@ export default function Torrents(): React.JSX.Element {
           />
         </Field>
       </FieldSet>
+      <SaveFolder />
+      <SaveNext />
     </>
   )
 }

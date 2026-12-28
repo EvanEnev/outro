@@ -7,8 +7,7 @@ import Details from '@renderer/pages/Details'
 import Catalog from '@renderer/pages/Catalog'
 import Collections from '@renderer/pages/Collections'
 import Franchise from '@renderer/pages/Franchise'
-import Favorites from '@renderer/pages/Favorites'
-import Watched from '@renderer/pages/Watched'
+import Library from '@renderer/pages/Library'
 import Settings from '@renderer/pages/Settings'
 import SearchPage from '@renderer/pages/SearchPage'
 import Person from '@renderer/pages/Person'
@@ -41,8 +40,7 @@ function App(): React.JSX.Element {
           <Route path="/movies" element={<Catalog key="movie" type="movie" />} />
           <Route path="/tv" element={<Catalog key="tv" type="tv" />} />
           <Route path="/anime" element={<Catalog key="anime" type="tv" anime />} />
-          <Route path="/favorites" element={<Favorites />} />
-          <Route path="/watched" element={<Watched />} />
+          <Route path="/library" element={<Library />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/pick" element={<Pick />} />
           <Route path="/pick/questions" element={<Questions />} />

@@ -25,13 +25,20 @@ const KINDS = [
 export default function LibraryGrid({
   title,
   items,
-  year: yearOf = (item) => item.subtitle,
-  marks
+  year: yearOf,
+  marks,
+  empty,
+  actions,
+  children
 }: {
   title: string
   items: CardItem[]
-  year?: (item: CardItem) => string | undefined
-  marks?: boolean
+  year: (item: CardItem) => string | undefined
+  marks: boolean
+  empty: string
+  actions?: (item: CardItem) => React.ReactNode
+  /** The choice of the list */
+  children: React.ReactNode
 }): React.JSX.Element {
   const { t } = useTranslation()
   const [params, setParams] = useSearchParams()
@@ -65,10 +72,25 @@ export default function LibraryGrid({
       .map((y) => ({ value: y!, label: y! }))
   ]
 
+  const header = (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-12">
+      <h1 className="page-title">{title}</h1>
+      {children}
+    </div>
+  )
+  if (!items.length) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        <p className="px-12">{empty}</p>
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-6">
+      {header}
       <div className="flex flex-wrap items-center gap-3 px-12">
-        <h1 className="page-title">{title}</h1>
         <ToggleGroup
           aria-label={t('person.kind')}
           className="mr-auto"
@@ -104,6 +126,7 @@ export default function LibraryGrid({
         <Top
           grid
           marks={marks}
+          actions={actions}
           query={{
             data: found.slice(0, shown),
             hasNextPage: found.length > shown,

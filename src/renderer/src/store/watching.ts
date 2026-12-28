@@ -10,10 +10,12 @@ import {
   chosenTracks,
   isTorrentLink,
   matchEpisode,
+  mixOf,
   numberInName,
   plainStreamUrl,
   torrentOf,
-  type TorrFile
+  type TorrFile,
+  type Voices
 } from '@renderer/lib/torrents'
 import {
   absoluteNumber,
@@ -26,6 +28,7 @@ import {
   type Season,
   type WatchEntry
 } from '@renderer/lib/watch'
+import { copyOf, downloadOf, releaseOf, savedAs } from '@renderer/store/downloads'
 import { saveEntry, seasonKey, setProgress, setTorrent, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 import { animeEpisode } from '@renderer/store/shikimoriSync'
@@ -69,8 +72,8 @@ export const titleOf = (item: CardItem, ep?: EpisodeRef): string =>
 
 type Media = Pick<WatchEntry, 'source' | 'audio' | 'subtitles'>
 
-export const mediaOf = (item: CardItem, hash: string, file: TorrFile): Media => {
-  const { audio, subtitles } = chosenTracks(file, useLibrary.getState().voices[cardKey(item)])
+export const mediaOf = (hash: string, file: TorrFile, voices?: Voices): Media => {
+  const { audio, subtitles } = chosenTracks(file, voices)
   return {
     source: plainStreamUrl(streamUrl(hash, file)),
     audio: audio && plainStreamUrl(streamUrl(hash, audio)),
@@ -108,7 +111,7 @@ let dubbingNow: AbortController | undefined
 
 export const cancelDubbing = (): void => dubbingNow?.abort()
 
-const findFile = (
+export const findFile = (
   files: TorrFile[],
   seasons: Season[],
   episode?: EpisodeRef
@@ -117,12 +120,18 @@ const findFile = (
   return files.length === 1 ? files[0] : undefined
 }
 
-function remembered(item: CardItem, episode?: EpisodeRef): { media?: Media; hash?: string } {
+async function remembered(
+  item: CardItem,
+  episode?: EpisodeRef
+): Promise<{ media?: Media; hash?: string }> {
   const { history, torrents } = useLibrary.getState()
   const entry = history[entryKey(item, episode)]
+  const file = await downloadOf(item, episode)
+  const gone = !file && entry && savedAs(entry.source)
+  // Episodes watched straight from Kodik keep its page, which no player can open
+  const last = entry?.source && !gone && !isKodik(entry.source) ? entry : undefined
   return {
-    // Episodes watched straight from Kodik keep its page, which no player can open
-    media: entry?.source && !isKodik(entry.source) ? entry : undefined,
+    media: file ? { source: file } : last,
     hash: torrents[seasonKey(item, episode?.season)] ?? torrents[cardKey(item)]
   }
 }
@@ -180,7 +189,8 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     const key = entryKey(item, episode)
     const saved = history[key]
     const last = lastEntry(history, item)
-    const tracks = hash && last && torrentOf(last.source) === hash ? last.tracks : undefined
+    const release = releaseOf(source)
+    const tracks = release && last && releaseOf(last.source) === release ? last.tracks : undefined
     const start = saved && !isFinished(saved) ? saved.position : 0
     const intro = voices[card]?.intros || !episode ? undefined : animeEpisode(item, episode)
     load(hash, episode)
@@ -214,9 +224,11 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     show(result === 'ok' ? null : { ...useWatching.getState().picking, episode, error: result })
   }
 
-  const playFile = (hash: string, file: TorrFile, episode?: EpisodeRef): Promise<void> => {
+  const playFile = async (hash: string, file: TorrFile, episode?: EpisodeRef): Promise<void> => {
     setTorrent(item, hash, episode?.season)
-    return play(mediaOf(item, hash, file), episode)
+    const voices = useLibrary.getState().voices[card]
+    const copy = await copyOf(hash, file, mixOf(file, voices))
+    return play(copy ? { source: copy } : mediaOf(hash, file, voices), episode)
   }
 
   const playTorrent = async (hash: string, episode?: EpisodeRef, known = false): Promise<void> => {
@@ -266,12 +278,13 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
       ? openLink(source, episode)
       : busy(episode, () => play({ source }, episode))
 
-  const watch = (episode?: EpisodeRef): void => {
-    const { media, hash } = remembered(item, episode)
-    if (media) void busy(episode, () => play(media, episode))
-    else if (hash) void busy(episode, () => playTorrent(hash, episode, true))
-    else show({ episode })
-  }
+  const watch = (episode?: EpisodeRef): void =>
+    void busy(episode, async () => {
+      const { media, hash } = await remembered(item, episode)
+      if (media) await play(media, episode)
+      else if (hash) await playTorrent(hash, episode, true)
+      else show({ episode })
+    })
 
   return { watch, open, openTorrent, openFile, openLink, listLink }
 }
@@ -293,7 +306,7 @@ async function upNext(client: QueryClient, key: string): Promise<UpNext | undefi
 }
 
 async function preload({ item, seasons, episode }: UpNext): Promise<void> {
-  const { media, hash } = remembered(item, episode)
+  const { media, hash } = await remembered(item, episode)
   let source = media?.source
   if (!source && hash) {
     const file = findFile(await getFiles(hash), seasons, episode)

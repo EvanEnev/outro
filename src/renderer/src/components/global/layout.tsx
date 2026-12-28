@@ -1,14 +1,14 @@
 import { ViewTransition } from 'react'
 import {
   IconArrowLeft,
-  IconBookmark,
+  IconBooks,
   IconDeviceTv,
-  IconEyeCheck,
   IconHome,
   IconLayoutCollage,
   IconMovie,
   IconSettings,
-  IconTorii
+  IconTorii,
+  IconWifiOff
 } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
@@ -21,6 +21,8 @@ import { useHotkeys } from '@renderer/hooks/useHotkeys'
 import { cn } from '@renderer/lib/utils'
 import { useKinopoiskVotes } from '@renderer/hooks/useKinopoiskVotes'
 import { feedQuery, useFeed } from '@renderer/store/letterboxd'
+import { goOnline, useOffline } from '@renderer/store/network'
+import { useSettings } from '@renderer/store/settings'
 
 const links = [
   { to: '/', key: 'nav.home', Icon: IconHome },
@@ -28,9 +30,9 @@ const links = [
   { to: '/tv', key: 'nav.tv', Icon: IconDeviceTv },
   { to: '/anime', key: 'nav.anime', Icon: IconTorii },
   { to: '/collections', key: 'nav.collections', Icon: IconLayoutCollage },
-  { to: '/favorites', key: 'nav.favorites', Icon: IconBookmark },
-  { to: '/watched', key: 'nav.watched', Icon: IconEyeCheck }
+  { to: '/library', key: 'nav.library', Icon: IconBooks }
 ] as const
+const OFFLINE: string[] = ['/', '/library']
 
 export default function Layout(): React.JSX.Element {
   const { t } = useTranslation()
@@ -39,6 +41,9 @@ export default function Layout(): React.JSX.Element {
   const { pathname } = useLocation()
   const inSettings = pathname.startsWith('/settings')
   const canGoBack = window.history.state?.idx > 0
+  const offline = useOffline()
+  const manual = useSettings((s) => s.offline)
+  const shown = offline ? links.filter(({ to }) => OFFLINE.includes(to)) : links
   useHotkeys()
   useQuery(feedQuery(useFeed((s) => s.user)))
   useKinopoiskVotes()
@@ -58,7 +63,7 @@ export default function Layout(): React.JSX.Element {
           <IconArrowLeft className="size-5" />
         </Button>
         <nav aria-label={t('nav.label')} className="font-heading flex gap-1">
-          {links.map(({ to, key, Icon }) => (
+          {shown.map(({ to, key, Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -83,7 +88,19 @@ export default function Layout(): React.JSX.Element {
             </NavLink>
           ))}
         </nav>
-        <SearchBox />
+        {offline ? (
+          <Button
+            variant="secondary"
+            className="ml-auto rounded-full"
+            title={t(manual ? 'error.go-online' : 'error.check')}
+            onClick={() => void goOnline()}
+          >
+            <IconWifiOff />
+            {t(manual ? 'nav.offline' : 'nav.no-internet')}
+          </Button>
+        ) : (
+          <SearchBox />
+        )}
         <SavesStatus />
         <UpdateButton />
         <NavLink

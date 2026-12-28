@@ -1,16 +1,28 @@
-import { createWriteStream, existsSync, rmSync } from 'fs'
-import { rename, rm, stat } from 'fs/promises'
-import { extname, join, parse } from 'path'
+import { createWriteStream, existsSync, mkdirSync, rmSync } from 'fs'
+import { rename, rm, stat, statfs } from 'fs/promises'
+import { dirname, extname, join, parse } from 'path'
 import { Readable } from 'stream'
 import { pipeline } from 'stream/promises'
 import { setTimeout as sleep } from 'timers/promises'
+import { z } from 'zod'
 import type { SaveRequest } from '../../shared/files'
 import { ffmpeg, input } from './ffmpeg'
+import { readStore } from './store'
 import { torrServerFetch } from './torrserver'
 
 const ATTEMPTS = 5
 
-const active = new Map<string, { controller: AbortController; part: string }>()
+interface Active {
+  controller: AbortController
+  part: string
+  merged: boolean
+  done: Promise<unknown>
+}
+
+const active = new Map<string, Active>()
+
+/** The reason to stop when the save is going to be continued later */
+const LATER = 'later'
 
 const sizeOf = (file: string): Promise<number> =>
   stat(file).then(
@@ -77,44 +89,103 @@ function freeName(folder: string, name: string): string {
   }
 }
 
-/** Resolves to the path of the file, or to null when the user cancelled it */
+export function targetFor(folder: string, name: string, merged: boolean): string {
+  const plain = name.replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').trim()
+  return freeName(
+    folder,
+    merged ? `${plain.slice(0, plain.length - extname(plain).length)}.mkv` : plain
+  )
+}
+
+/**
+ * Resolves to the path of the file, or to null when the user cancelled it.
+ * After a failure the loaded part stays, and saving to the same file goes on from there.
+ */
 export async function save(
   request: SaveRequest,
   onProgress: (share: number) => void
 ): Promise<string | null> {
-  const { id, folder, size, audio, subtitles } = request
+  const { id, file, size, audio, subtitles } = request
   const merged = Boolean(audio || subtitles)
-  const plain = request.name.replace(/[\\/:*?"<>|\p{Cc}]/gu, ' ').trim()
-  const name = merged ? `${plain.slice(0, plain.length - extname(plain).length)}.mkv` : plain
-  const file = freeName(folder, name)
-  const part = `${file}.part`
+  // After a reload the window asks again for what is still being written
+  const before = active.get(id)
+  before?.controller.abort(LATER)
+  await before?.done
+  mkdirSync(dirname(file), { recursive: true })
+  // The app was closed after the last byte, but before the file was recorded
+  if (!merged && (await sizeOf(file)) === size) return file
   const controller = new AbortController()
-  const { signal } = controller
-  active.set(id, { controller, part })
+  const part = `${file}.part`
+  const job = write(request, merged, controller.signal, onProgress).finally(() => active.delete(id))
+  active.set(id, { controller, part, merged, done: job.catch(() => {}) })
+  return job
+}
+
+async function write(
+  request: SaveRequest,
+  merged: boolean,
+  signal: AbortSignal,
+  onProgress: (share: number) => void
+): Promise<string | null> {
+  const { file, size } = request
+  const part = `${file}.part`
   const timer = setInterval(
     () => void sizeOf(part).then((done) => onProgress(Math.min(done / size, 1))),
     1000
   )
   try {
     await (merged ? merge(request, part, signal) : download(request, part, signal))
-    await rename(part, file)
-    return file
+    // Something else may have taken the name since the last run
+    const free = existsSync(file) ? freeName(dirname(file), parse(file).base) : file
+    await rename(part, free)
+    return free
   } catch (e) {
-    await rm(part, { force: true, maxRetries: 5 }).catch(console.warn)
+    if (merged || (signal.aborted && signal.reason !== LATER)) {
+      await rm(part, { force: true, maxRetries: 5 }).catch(console.warn)
+    }
     if (signal.aborted) return null
     throw e
   } finally {
     clearInterval(timer)
-    active.delete(id)
   }
 }
 
-export const cancelSave = (id: string): void => active.get(id)?.controller.abort()
+/** A stopped save is not active, so its part is found by the file */
+export async function cancelSave(id: string, file?: string): Promise<void> {
+  const job = active.get(id)
+  if (job) job.controller.abort()
+  else if (file) await rm(`${file}.part`, { force: true, maxRetries: 5 })
+}
 
-/** Nothing asynchronous finishes while the app quits */
+/** The folder may not exist yet, then its disk is known by the nearest parent */
+export async function freeSpace(path: string): Promise<number> {
+  try {
+    const { bavail, bsize } = await statfs(path)
+    return bavail * bsize
+  } catch (e) {
+    if (dirname(path) === path) throw e
+    return freeSpace(dirname(path))
+  }
+}
+
+const savedSchema = z.object({
+  state: z.object({ files: z.record(z.string(), z.object({ file: z.string() })) })
+})
+
+/** Deletes only what the app has saved itself */
+export async function removeSaved(files: string[]): Promise<void> {
+  const { state } = savedSchema.parse(JSON.parse(readStore('downloads') ?? 'null'))
+  const own = new Set(Object.values(state.files).map(({ file }) => file))
+  for (const file of files.filter((f) => own.has(f))) {
+    await rm(file, { force: true, maxRetries: 5 }).catch(console.warn)
+  }
+}
+
+/** Nothing asynchronous finishes while the app quits; ffmpeg cannot go on from the middle */
 export function dropSaves(): void {
-  for (const { controller, part } of active.values()) {
-    controller.abort()
+  for (const { controller, part, merged } of active.values()) {
+    controller.abort(LATER)
+    if (!merged) continue
     try {
       rmSync(part, { force: true })
     } catch (e) {

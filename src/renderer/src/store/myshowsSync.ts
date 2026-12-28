@@ -217,9 +217,9 @@ function startOver(): void {
   enqueue([...Object.values(history).map((e) => e.item), ...favorites])
 }
 
-export function requestMyShows(item: CardItem): void {
+export function requestMyShows(item?: CardItem): void {
   if (!useMyShows.getState().login) return
-  enqueue([item])
+  if (item) enqueue([item])
   void run()
 }
 

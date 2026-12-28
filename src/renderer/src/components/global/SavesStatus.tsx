@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { IconDownload, IconX } from '@tabler/icons-react'
+import { IconDownload, IconRefresh, IconX } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@renderer/components/ui/button'
 import { Progress } from '@renderer/components/ui/progress'
-import { cancelSaves, useSaves } from '@renderer/store/saving'
+import { cancelSaves, retrySaves, useSaves } from '@renderer/store/saving'
 
 export default function SavesStatus(): React.JSX.Element | null {
   const { t, i18n } = useTranslation()
@@ -14,7 +14,8 @@ export default function SavesStatus(): React.JSX.Element | null {
     if (asking) setAsking(false)
     return null
   }
-  const current = saves.find(({ stage }) => stage !== 'queue')
+  const paused = saves.find(({ stage }) => stage === 'paused')
+  const current = saves.find(({ stage }) => stage !== 'queue' && stage !== 'paused') ?? paused
   const label = [t('save.left', { count: saves.length }), current && t(`load.${current.stage}`)]
     .filter(Boolean)
     .join('. ')
@@ -48,6 +49,17 @@ export default function SavesStatus(): React.JSX.Element | null {
           className="w-16 min-[960px]:max-[1280px]:w-7"
         />
       </div>
+      {paused ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t('error.retry')}
+          title={t('error.retry')}
+          onClick={retrySaves}
+        >
+          <IconRefresh />
+        </Button>
+      ) : null}
       <Button
         variant="ghost"
         size="icon-sm"

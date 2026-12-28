@@ -1,4 +1,4 @@
-export const TMDB_IMAGES = 'https://image.tmdb.org/t/p'
+import { TMDB_IMAGES } from '../../../shared/tmdb'
 
 type ImageSize =
   | 'w92'

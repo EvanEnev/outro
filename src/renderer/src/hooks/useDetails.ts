@@ -2,7 +2,9 @@ import { useQuery, type FetchQueryOptions, type UseQueryResult } from '@tanstack
 import { useSettings } from '@renderer/store/settings'
 import { getMovie, getTv } from '@renderer/api/details'
 import { CardItem } from '@renderer/components/home/Top'
+import { cardKey } from '@renderer/lib/watch'
 import { ContentDetails } from '@renderer/pages/Details'
+import { orKept, useDownloads } from '@renderer/store/downloads'
 
 export const detailsQuery = (
   type: CardItem['type'],
@@ -10,7 +12,11 @@ export const detailsQuery = (
   contentLanguage: string
 ): FetchQueryOptions<ContentDetails> => ({
   queryKey: ['details', type, contentLanguage, id],
-  queryFn: () => (type === 'tv' ? getTv : getMovie)(id, contentLanguage),
+  queryFn: () =>
+    orKept(
+      (type === 'tv' ? getTv : getMovie)(id, contentLanguage),
+      () => useDownloads.getState().details[cardKey({ type, id })]
+    ),
   staleTime: 60 * 60 * 1000
 })
 

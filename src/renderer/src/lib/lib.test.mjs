@@ -4,8 +4,10 @@ import {
   absoluteNumber,
   allWatched,
   continueWatching,
+  downloadedTitles,
   formatTime,
   fullYears,
+  isMain,
   isWatched,
   lastAired,
   lastEntry,
@@ -51,11 +53,13 @@ import {
   isTorrentLink,
   episodesIn,
   matchEpisode,
+  mixOf,
   plainStreamUrl,
   searchTitles,
   serverAddress,
   torrentOf,
-  withTracks
+  withTracks,
+  sameMix
 } from './torrents.ts'
 import { bestStream, dubsOf, linksPath, parsePlayer } from './kodik.ts'
 import {
@@ -1269,4 +1273,54 @@ test('озвучка ложится на видео с вырезанными и
   near(third.dubFrom - third.from, -10, 0.05)
 
   assert.equal(await fit(noise(600)), null)
+})
+
+test('скачанное: сэмпл не подменяет фильм, а допы сериала не считаются серией', () => {
+  const film = { id: 1, type: 'movie', title: 'Фильм', poster: null }
+  const show = { id: 1, type: 'tv', title: 'Сериал', poster: null }
+  const files = [{ file: { length: 900 } }, { file: { length: 5 } }]
+  assert.deepEqual(
+    files.map((f) => isMain(film, f, files)),
+    [true, false]
+  )
+  const episodes = [1, 2].map((episode) => ({
+    file: { length: episode },
+    episode: { season: 1, episode }
+  }))
+  assert.deepEqual(
+    [...episodes, files[0]].map((f, _, all) => isMain(show, f, all)),
+    [true, true, false]
+  )
+})
+
+test('скачанное: серии собираются в сериал, новое впереди', () => {
+  const film = { id: 1, type: 'movie', title: 'Фильм', poster: null }
+  const show = { id: 1, type: 'tv', title: 'Сериал', poster: null }
+  const titles = downloadedTitles([
+    { item: show, episode: { season: 1, episode: 1 }, file: '/1', savedAt: 1, main: true },
+    { item: film, file: '/2', savedAt: 2, main: true },
+    { item: show, episode: { season: 1, episode: 2 }, file: '/3', savedAt: 3, main: true },
+    { item: show, episode: { season: 1, episode: 2 }, file: '/4', savedAt: 4, main: true },
+    { item: { ...film, id: 2 }, file: '/sample', savedAt: 5, main: false }
+  ])
+  assert.deepEqual(
+    titles.map(({ item, episodes, files }) => [item, episodes, files.map((d) => d.file)]),
+    [
+      [show, 2, ['/1', '/3', '/4']],
+      [film, 0, ['/2']]
+    ]
+  )
+})
+
+test('сохранённый файл: другая озвучка — другое видео', () => {
+  const file = { id: 1, path: 'a.mkv', length: 1, audio: [{ id: 2, path: 'a.mka', label: 'Dub' }] }
+  const plain = mixOf(file, { intros: true })
+  assert.ok(sameMix(plain, {}))
+  assert.ok(sameMix(mixOf(file, { audio: 'Нет в этом файле' }), plain))
+  assert.ok(!sameMix(mixOf(file, { audio: 'Dub' }), plain))
+  assert.deepEqual(mixOf(file, { audio: 'Dub', over: 'Kodik' }), {
+    over: 'Kodik',
+    audio: undefined,
+    subtitles: undefined
+  })
 })

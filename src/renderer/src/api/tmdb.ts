@@ -9,7 +9,8 @@ const apiKey = (): string =>
   JSON.parse(atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/'))).aud
 
 async function tmdbFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-  const { tmdbApiMirror, tmdbApiUrl } = useSettings.getState()
+  const { offline, tmdbApiMirror, tmdbApiUrl } = useSettings.getState()
+  if (offline) throw new Error('Включён офлайн-режим')
   if (!tmdbApiMirror) return fetch(input, init)
   const url = new URL(mirrorUrl(tmdbApiUrl, String(input)))
   url.searchParams.set('api_key', apiKey())

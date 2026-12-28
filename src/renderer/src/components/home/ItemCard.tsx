@@ -13,12 +13,15 @@ export default function ItemCard({
   data,
   list,
   watched = false,
-  onRemove
+  onRemove,
+  children
 }: {
   data?: CardItem
   list?: CardItem[]
   watched?: boolean
   onRemove?: (item: CardItem) => void
+  /** Buttons over the card */
+  children?: React.ReactNode
 }): React.JSX.Element {
   const { t } = useTranslation()
   const last = useLibrary((s) => data && lastEntry(s.history, data))
@@ -73,6 +76,7 @@ export default function ItemCard({
           <IconX />
         </Button>
       ) : null}
+      {children}
     </div>
   )
 }

@@ -27,7 +27,8 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **Sync.** Two-way with Shikimori and MyShows, import from and export to Letterboxd, your ratings and watchlist from Kinopoisk. Watched titles, ratings and lists are switched on separately.
 - **Ratings.** Kinopoisk and IMDb next to the TMDB score.
 - **Mirrors.** If TMDB does not open, its data and posters can come from mirrors.
-- **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr. Any file, or the whole torrent, can be saved to your computer.
+- **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr. Any file, or the whole torrent, can be saved to your computer, and the app can save the next episodes by itself.
+- **Offline.** Downloaded titles are collected in the library and play from the disk without the internet, with details, episodes and progress. When the internet is gone, everything else is hidden until it is back; a switch in the settings does the same by hand.
 - **Dubs over torrents.** Russian sound from Kodik is fitted to the video of the torrent: shifts, cuts and insertions are taken into account.
 
 <table>
@@ -48,7 +49,7 @@ Get the latest version on the [releases page](https://github.com/EvanEnev/outro/
 | macOS   | `outro-…-arm64.dmg` for Apple Silicon, `outro-…-x64.dmg` for Intel              |
 | Linux   | `outro-….AppImage` for any distribution, `outro_…_amd64.deb` for Debian, Ubuntu |
 
-The app is in beta and has been tested on Linux only. The installers are not signed, so on first launch:
+The app is in beta and has been tested on Linux and Windows. The installers are not signed, so on first launch:
 
 - **Windows:** More info → Run anyway
 - **macOS:** System Settings → Privacy & Security → Open Anyway
@@ -72,7 +73,7 @@ Any other player can be selected as a file in the settings.
 ## Known limitations
 
 - Dubs over torrents need [ffmpeg](https://ffmpeg.org/download.html), which the app does not include. Where the video is longer than the dub, there is silence.
-- Closing the app interrupts the files that are still being saved.
+- If you close the app, saving goes on from the same place after the next start. A file with a separate dub or subtitles starts over.
 - On macOS the app cannot install updates itself: the Update button downloads the new version, and you replace the old one.
 - Only mpv and IINA remember the track you picked in the player for the next episode.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.

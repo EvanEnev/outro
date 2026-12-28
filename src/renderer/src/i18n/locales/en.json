@@ -17,7 +17,11 @@
     "anime": "Anime",
     "back": "Back",
     "watched": "Watched",
-    "collections": "Collections"
+    "collections": "Collections",
+    "offline": "Offline",
+    "no-internet": "No internet",
+    "downloads": "Downloaded",
+    "library": "Library"
   },
   "search": {
     "placeholder": "Search",
@@ -82,7 +86,20 @@
     "updates": "Updates install by themselves when you close the app. All versions are on the <a>releases page</a>.",
     "updates-mac": "When a new version is out, an Update button appears at the top. On macOS it only downloads the installer, and you install it yourself. All versions are on the <a>releases page</a>.",
     "autoNext": "Play the next episode",
-    "autoNext-hint": "When an episode ends, the next one opens by itself. It starts loading in advance, during the last minutes."
+    "autoNext-hint": "When an episode ends, the next one opens by itself. It starts loading in advance, during the last minutes.",
+    "save-folder": "Where to save videos",
+    "save-folder-ask": "Ask every time",
+    "save-folder-clear": "Ask every time",
+    "save-folder-pick": "Choose…",
+    "save-folder-hint": "Downloaded videos open from the disk and work without the internet. If you delete or move a file, the app goes back to the torrent.",
+    "offline": "Offline mode",
+    "offline-hint": "The home page keeps only downloaded titles, while the catalog, search and syncing are off. What you watch meanwhile is sent to the services when you turn the mode off. Without the internet the mode turns on and off by itself; turned on here, it stays until you turn it off.",
+    "save-next": "Save next episodes",
+    "save-next-off": "Do not save",
+    "save-next-count_one": "{{count}} episode ahead",
+    "save-next-count_other": "{{count}} episodes ahead",
+    "save-next-hint": "When you finish an episode, the app saves the next ones from the same torrent. At least 10 GB of the disk always stays free.",
+    "save-next-folder": "Choose a folder for videos first."
   },
   "details": {
     "previous": "Previous: {{title}}",
@@ -114,7 +131,8 @@
     "season-rating": "Season rating",
     "rate-season": "Rate season",
     "no-rating": "Remove",
-    "kinopoisk": "Kinopoisk {{score}}"
+    "kinopoisk": "Kinopoisk {{score}}",
+    "downloaded": "Downloaded to this computer"
   },
   "about": {
     "title": "Details",
@@ -135,7 +153,11 @@
     "crash": "Something broke",
     "crash-hint": "Your favorites and history are safe. If it happens again, report it and attach the text below.",
     "restart": "Restart",
-    "mirror": "Turn on a TMDB mirror"
+    "mirror": "Turn on a TMDB mirror",
+    "offline": "Offline mode is on: only downloaded titles are available.",
+    "go-online": "Turn off offline mode",
+    "no-internet": "No internet: only downloaded titles are available. The rest comes back by itself once you are online.",
+    "check": "Check again"
   },
   "toast": {
     "close": "Close notification"
@@ -484,7 +506,8 @@
   },
   "library": {
     "any-year": "Any year",
-    "search": "Search by title"
+    "search": "Search by title",
+    "list": "What to show"
   },
   "kinopoisk": {
     "load-title": "Bring your Kinopoisk watchlist",
@@ -545,13 +568,18 @@
     "cancel": "Cancel saving",
     "cancel-confirm": "Cancel?",
     "show": "Show",
-    "hint": "Check whether the torrent has peers and the disk has enough space.",
+    "hint": "Check whether TorrServer is running, the torrent has peers and the folder is available.",
     "done_one": "{{count}} file saved",
     "done_other": "{{count}} files saved",
     "failed_one": "{{count}} file was not saved",
     "failed_other": "{{count}} files were not saved",
     "left_one": "Saving {{count}} file",
-    "left_other": "Saving {{count}} files"
+    "left_other": "Saving {{count}} files",
+    "saved": "Saved",
+    "open": "Show in folder",
+    "rest": "Save the rest",
+    "no-space": "Not enough space on the disk",
+    "no-space-hint": "{{need}} needed, {{free}} free. Delete some downloads in the library or choose another folder."
   },
   "load": {
     "queue": "In the queue",
@@ -559,6 +587,15 @@
     "match": "Matching the dub with the video",
     "track": "Fitting the dub to the video",
     "file": "Saving the file",
-    "start": "Loading the start of the video"
+    "start": "Loading the start of the video",
+    "paused": "Saving has stopped"
+  },
+  "downloads": {
+    "empty": "Movies and episodes you save from torrents will appear here.",
+    "space": "{{used}} used, {{free}} free",
+    "delete": "Delete from the disk",
+    "delete-confirm": "Delete {{size}}?",
+    "delete-watched": "Delete watched",
+    "delete-failed": "Some files were not deleted: they may be open in the player"
   }
 }

@@ -2,6 +2,7 @@ import { app, net } from 'electron'
 import { readFile, rename, stat, writeFile } from 'fs/promises'
 import { join } from 'path'
 import type { AnimeIds } from '../../shared/anime'
+import { getConfig } from './config'
 
 const SOURCE = 'https://raw.githubusercontent.com/Fribb/anime-lists/master/anime-list-mini.json'
 const WEEK = 7 * 24 * 60 * 60 * 1000
@@ -32,9 +33,15 @@ async function load(): Promise<AnimeIds> {
   )
   const update = (): Promise<void> =>
     download().catch((e) => console.warn('Таблица аниме не обновилась:', e))
-  if (age === Infinity) await update()
+  // Forgotten, so that the age is checked again once the offline mode is off
+  if (getConfig().offline) ids = undefined
+  else if (age === Infinity) await update()
   else if (age > WEEK) void update()
-  return readFile(file, 'utf8').then(JSON.parse, () => ({}))
+  return readFile(file, 'utf8').then(JSON.parse, () => {
+    // Without the internet on the first launch the table is asked for again later
+    ids = undefined
+    return {}
+  })
 }
 
 let ids: Promise<AnimeIds> | undefined

@@ -6,6 +6,11 @@ export const configSchema = z.object({
   contentLanguage: z.enum(AvailableLanguages).catch('en-US'),
   playerPath: z.string().catch(''),
   autoNext: z.boolean().catch(true),
+  offline: z.boolean().catch(false),
+  /** Empty: ask every time */
+  saveFolder: z.string().catch(''),
+  /** How many episodes to save ahead of the watched one */
+  saveNext: z.number().int().min(0).max(3).catch(0),
   torrServer: z.url({ protocol: /^https?$/ }).catch('http://127.0.0.1:8090'),
   torrServerLogin: z.string().catch(''),
   torrServerPassword: z.string().catch(''),

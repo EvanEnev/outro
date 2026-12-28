@@ -3,10 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   IconArrowLeft,
   IconCheck,
+  IconDeviceFloppy,
   IconDownload,
   IconFolderOpen,
   IconLink,
   IconPlayerPlayFilled,
+  IconRefresh,
   IconSearch,
   IconServer2,
   IconTorii,
@@ -19,6 +21,7 @@ import { getFiles, listTorrents, removeTorrent, type Torrent } from '@renderer/a
 import Releases, { FilterSelect } from '@renderer/components/details/Releases'
 import SourceRow from '@renderer/components/details/SourceRow'
 import TorrentStatus from '@renderer/components/details/TorrentStatus'
+import DeleteDownloads from '@renderer/components/global/DeleteDownloads'
 import LoadBar from '@renderer/components/global/LoadBar'
 import PlayerLog from '@renderer/components/global/PlayerLog'
 import { CardItem } from '@renderer/components/home/Top'
@@ -33,24 +36,34 @@ import {
 } from '@renderer/components/ui/drawer'
 import { Input } from '@renderer/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
+import { useDownloaded } from '@renderer/hooks/useDownloaded'
 import { useEpisodes } from '@renderer/hooks/useEpisodes'
 import { useSize } from '@renderer/hooks/useSize'
 import { useTags } from '@renderer/hooks/useTags'
 import { teamOf } from '@renderer/lib/kodik'
 import { parseTitle, qualityName, type Filter } from '@renderer/lib/releases'
-import { episodesIn, fileName, matchEpisode, type TorrFile } from '@renderer/lib/torrents'
+import {
+  episodesIn,
+  fileName,
+  matchEpisode,
+  mixOf,
+  sameMix,
+  saveId,
+  type TorrFile
+} from '@renderer/lib/torrents'
 import {
   absoluteNumber,
   cardKey,
   entryKey,
   isWatched,
   wantedEpisode,
+  type Download,
   type EpisodeRef,
   type Season
 } from '@renderer/lib/watch'
 import { forgetTorrent, setVoices, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
-import { cancelSaves, saveFiles, saveId, useSaves } from '@renderer/store/saving'
+import { cancelSaves, retrySaves, saveFiles, useSaves } from '@renderer/store/saving'
 import { cancelDubbing, titleOf, type Picking } from '@renderer/store/watching'
 import type { DubProgress } from '../../../../shared/files'
 
@@ -162,11 +175,22 @@ function Torrents({
   )
 }
 
+function SavedMark(): React.JSX.Element {
+  const { t } = useTranslation()
+  return (
+    <span className="flex items-center gap-1">
+      <IconDeviceFloppy className="size-4 text-yellow-400" />
+      {t('save.saved')}
+    </span>
+  )
+}
+
 function EpisodeRow({
   item,
   season,
   episode,
   file,
+  saved,
   disabled,
   onClick
 }: {
@@ -174,6 +198,7 @@ function EpisodeRow({
   season: Season
   episode: EpisodeRef
   file: TorrFile
+  saved: boolean
   disabled: boolean
   onClick: () => void
 }): React.JSX.Element {
@@ -190,6 +215,7 @@ function EpisodeRow({
       onClick={onClick}
     >
       <span className="text-foreground text-sm">{size(file.length)}</span>
+      {saved ? <SavedMark /> : null}
       {entry && isWatched(entry) ? (
         <span className="flex items-center gap-1">
           <IconCheck className="size-4 text-yellow-400" />
@@ -200,19 +226,31 @@ function EpisodeRow({
   )
 }
 
-function SaveButton({ id, onSave }: { id: string; onSave: () => void }): React.JSX.Element {
+function SaveButton({
+  id,
+  copy,
+  onSave
+}: {
+  id: string
+  copy: Download | undefined
+  onSave: () => void
+}): React.JSX.Element {
   const { t } = useTranslation()
   const waits = useSaves((s) => id in s)
-  const label = t(waits ? 'save.cancel' : 'save.one')
+  const label = t(waits ? 'save.cancel' : copy ? 'save.open' : 'save.one')
   return (
     <Button
       variant="ghost"
       size="icon-sm"
       aria-label={label}
       title={label}
-      onClick={() => (waits ? cancelSaves([id]) : onSave())}
+      onClick={() => {
+        if (waits) cancelSaves([id])
+        else if (copy) void window.api.files.show(copy.file)
+        else onSave()
+      }}
     >
-      {waits ? <IconX /> : <IconDownload />}
+      {waits ? <IconX /> : copy ? <IconFolderOpen /> : <IconDownload />}
     </Button>
   )
 }
@@ -226,6 +264,14 @@ function SaveStatus({ id }: { id: string }): React.JSX.Element | null {
     <div className="px-3 pb-3">
       {save.stage === 'queue' ? (
         <p className="text-muted-foreground text-sm">{label}</p>
+      ) : save.stage === 'paused' ? (
+        <div className="flex items-center gap-3 text-sm">
+          <p className="text-destructive">{label}</p>
+          <Button variant="secondary" size="sm" onClick={retrySaves}>
+            <IconRefresh />
+            {t('error.retry')}
+          </Button>
+        </div>
       ) : (
         <LoadBar label={label} share={save.share} />
       )}
@@ -259,6 +305,11 @@ function Files({
   const [chosenSeason, setSeason] = useState<number | null>()
   const voices = useLibrary((s) => s.voices[cardKey(item)])
   const saves = useSaves()
+  const copies = new Map(
+    useDownloaded()
+      .filter((d) => d.hash === hash)
+      .map((d) => [d.id, d])
+  )
   const { data: dubs = [] } = useQuery({
     queryKey: ['kodik', entryKey(item, episode)],
     queryFn: () => getDubs(item, episode),
@@ -284,8 +335,17 @@ function Files({
     void saveFiles(
       item,
       hash,
-      files.map((file) => ({ file, episode: refs.get(file.id) ?? episode }))
+      files.map((file) => ({
+        file,
+        episode: refs.get(file.id) ?? (files.length === 1 ? episode : undefined)
+      }))
     )
+  // With another dub or subtitles chosen it is a different video, and it can be saved as well
+  const copyOf = (file: TorrFile): Download | undefined => {
+    const copy = copies.get(file.id)
+    return copy && sameMix(copy.mix, mixOf(file, voices)) ? copy : undefined
+  }
+  const unsaved = shown.filter((file) => !copyOf(file))
   const saving = shown.map((file) => saveId(hash, file)).filter((id) => id in saves)
 
   const kinds = (['audio', 'subtitles'] as const).map((kind) => ({
@@ -349,13 +409,19 @@ function Files({
               onChange={setSeason}
             />
           ) : null}
-          {shown.length > 1 ? (
+          {shown.length > 1 && (unsaved.length || saving.length) ? (
             <Button
               variant="secondary"
-              onClick={() => (saving.length ? cancelSaves(saving) : save(shown))}
+              onClick={() => (saving.length ? cancelSaves(saving) : save(unsaved))}
             >
               {saving.length ? <IconX /> : <IconDownload />}
-              {t(saving.length ? 'save.cancel' : 'save.all')}
+              {t(
+                saving.length
+                  ? 'save.cancel'
+                  : unsaved.length < shown.length
+                    ? 'save.rest'
+                    : 'save.all'
+              )}
             </Button>
           ) : null}
           {wanted ? (
@@ -369,6 +435,7 @@ function Files({
       <ul className="-mx-3">
         {shown.map((file) => {
           const ref = refs.get(file.id)
+          const copy = copyOf(file)
           return (
             <li key={file.id}>
               <div className="flex items-start gap-1 *:first:min-w-0 *:last:mt-2.5 *:last:shrink-0">
@@ -378,6 +445,7 @@ function Files({
                     season={seasons.find((s) => s.number === ref.season)!}
                     episode={ref}
                     file={file}
+                    saved={copy !== undefined}
                     disabled={disabled}
                     onClick={() => onPick(file, ref)}
                   />
@@ -388,9 +456,13 @@ function Files({
                     onClick={() => onPick(file, episode)}
                   >
                     <span className="text-foreground text-sm">{size(file.length)}</span>
+                    {copy ? <SavedMark /> : null}
                   </SourceRow>
                 )}
-                <SaveButton id={saveId(hash, file)} onSave={() => save([file])} />
+                <div className="flex">
+                  {copy ? <DeleteDownloads downloads={[copy]} /> : null}
+                  <SaveButton id={saveId(hash, file)} copy={copy} onSave={() => save([file])} />
+                </div>
               </div>
               <SaveStatus id={saveId(hash, file)} />
             </li>

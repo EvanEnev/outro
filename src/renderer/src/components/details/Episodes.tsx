@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconCheck } from '@tabler/icons-react'
+import { IconCheck, IconDownload } from '@tabler/icons-react'
 import FadeImage from '@renderer/components/global/FadeImage'
 import Rating from '@renderer/components/details/Rating'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
@@ -15,6 +15,7 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import { Skeleton } from '@renderer/components/ui/skeleton'
+import { useDownloaded } from '@renderer/hooks/useDownloaded'
 import { useEpisodes } from '@renderer/hooks/useEpisodes'
 import { animeParts } from '@renderer/lib/shikimori'
 import { cn } from '@renderer/lib/utils'
@@ -41,6 +42,11 @@ export default function Episodes({
   const current = seasons.find((s) => s.number === season) ?? seasons[0]
   const { data, isLoadingError, refetch } = useEpisodes(item.id, current)
   const { history, ratings } = useLibrary()
+  const downloaded = new Set(
+    useDownloaded()
+      .filter((d) => d.main)
+      .map((d) => entryKey(d.item, d.episode))
+  )
   const rateable =
     seasons.length > 1 &&
     (ratings[seasonKey(item, season)] !== undefined ||
@@ -110,6 +116,16 @@ export default function Episodes({
                       <span className="group-enabled/card:group-hover/card:ring-foreground group-focus-visible/card:ring-foreground bg-muted relative mb-2 block aspect-video w-full overflow-hidden rounded-lg ring-2 ring-transparent transition-shadow">
                         {e.still ? (
                           <FadeImage src={e.still} className="size-full object-cover" />
+                        ) : null}
+                        {downloaded.has(entryKey(item, ref)) ? (
+                          <span
+                            role="img"
+                            aria-label={t('details.downloaded')}
+                            title={t('details.downloaded')}
+                            className="absolute top-2 left-2 grid size-8 place-items-center rounded-full bg-black/70"
+                          >
+                            <IconDownload className="size-4" />
+                          </span>
                         ) : null}
                         <WatchProgress entry={entry} />
                       </span>

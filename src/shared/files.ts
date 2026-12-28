@@ -11,8 +11,8 @@ export const dubRequestSchema = z.object({
 
 export const saveRequestSchema = z.object({
   id: z.string(),
-  folder: z.string().min(1),
-  name: z.string().min(1),
+  /** From `files:target`; its unfinished part continues from where it stopped */
+  file: z.string().min(1),
   size: z.number().positive(),
   source,
   audio: source.optional(),

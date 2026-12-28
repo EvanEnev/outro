@@ -52,7 +52,7 @@ export function stopPlayer(): void {
 }
 
 export function skipIntros(key: string, id: number, episode: number): void {
-  if (current?.key === key) current.anime = { id, episode }
+  if (current?.key === key && !getConfig().offline) current.anime = { id, episode }
 }
 
 type OnProgress = (position: number, duration: number, tracks?: Tracks) => void

@@ -11,6 +11,7 @@ import { registerShikimoriIpc } from './ipc/shikimori'
 import { registerStoreIpc } from './ipc/store'
 import { registerTorrServerIpc } from './ipc/torrserver'
 import { registerUpdatesIpc } from './ipc/updates'
+import { registerImageScheme, serveImages } from './services/images'
 import { stopPlayer } from './services/player'
 import { dropSaves } from './services/saves'
 
@@ -49,6 +50,8 @@ function createWindow(): void {
 
 if (app.isPackaged && !app.requestSingleInstanceLock()) app.exit()
 
+registerImageScheme()
+
 app.on('second-instance', () => {
   const [window] = BrowserWindow.getAllWindows()
   if (window?.isMinimized()) window.restore()
@@ -56,6 +59,7 @@ app.on('second-instance', () => {
 })
 
 app.whenReady().then(() => {
+  serveImages()
   registerAnimeIpc()
   registerConfigIpc()
   registerFilesIpc()

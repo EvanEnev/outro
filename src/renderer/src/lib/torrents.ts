@@ -106,6 +106,20 @@ export const chosenTracks = (
   subtitles: subtitles?.find((t) => t.label === voices.subtitles)
 })
 
+export const saveId = (hash: string, file: { id: number }): string => `${hash}/${file.id}`
+
+/** The chosen dub and subtitles that get merged into a saved file */
+export type Mix = Pick<Voices, 'audio' | 'subtitles' | 'over'>
+
+export function mixOf(file: TorrFile, voices: Voices = {}): Mix {
+  const { audio, subtitles } = chosenTracks(file, voices)
+  const { over } = voices
+  return { over, audio: over ? undefined : audio?.label, subtitles: subtitles?.label }
+}
+
+export const sameMix = (a: Mix, b: Mix): boolean =>
+  a.over === b.over && a.audio === b.audio && a.subtitles === b.subtitles
+
 export function matchEpisode(
   files: TorrFile[],
   { season, episode }: EpisodeRef,

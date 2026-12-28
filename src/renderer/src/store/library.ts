@@ -114,6 +114,18 @@ export function addRating(item: CardItem, rating: number, last?: number): void {
   if (own === undefined || own === last) setRating(key, rating)
 }
 
+/** Entries with a source from the map get the new one */
+export function moveSources(moved: Map<string, string>): void {
+  useLibrary.setState(({ history }) => ({
+    history: Object.fromEntries(
+      Object.entries(history).map(([key, e]) => [
+        key,
+        { ...e, source: moved.get(e.source) ?? e.source }
+      ])
+    )
+  }))
+}
+
 export function forgetTorrent(hash: string): void {
   useLibrary.setState(({ torrents, history }) => ({
     torrents: Object.fromEntries(Object.entries(torrents).filter(([, h]) => h !== hash)),
