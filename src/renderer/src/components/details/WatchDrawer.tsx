@@ -3,18 +3,23 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   IconArrowLeft,
   IconCheck,
+  IconDownload,
   IconFolderOpen,
   IconLink,
   IconPlayerPlayFilled,
   IconSearch,
   IconServer2,
-  IconTrash
+  IconTorii,
+  IconTrash,
+  IconX
 } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { getDubs } from '@renderer/api/kodik'
 import { getFiles, listTorrents, removeTorrent, type Torrent } from '@renderer/api/torrserver'
 import Releases, { FilterSelect } from '@renderer/components/details/Releases'
 import SourceRow from '@renderer/components/details/SourceRow'
 import TorrentStatus from '@renderer/components/details/TorrentStatus'
+import LoadBar from '@renderer/components/global/LoadBar'
 import PlayerLog from '@renderer/components/global/PlayerLog'
 import { CardItem } from '@renderer/components/home/Top'
 import { Button } from '@renderer/components/ui/button'
@@ -31,6 +36,7 @@ import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-gro
 import { useEpisodes } from '@renderer/hooks/useEpisodes'
 import { useSize } from '@renderer/hooks/useSize'
 import { useTags } from '@renderer/hooks/useTags'
+import { teamOf } from '@renderer/lib/kodik'
 import { parseTitle, qualityName, type Filter } from '@renderer/lib/releases'
 import { episodesIn, fileName, matchEpisode, type TorrFile } from '@renderer/lib/torrents'
 import {
@@ -38,12 +44,15 @@ import {
   cardKey,
   entryKey,
   isWatched,
+  wantedEpisode,
   type EpisodeRef,
   type Season
 } from '@renderer/lib/watch'
 import { forgetTorrent, setVoices, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
-import { titleOf, type Picking } from '@renderer/store/watching'
+import { cancelSaves, saveFiles, saveId, useSaves } from '@renderer/store/saving'
+import { cancelDubbing, titleOf, type Picking } from '@renderer/store/watching'
+import type { DubProgress } from '../../../../shared/files'
 
 function TorrentRow({
   torrent,
@@ -191,6 +200,39 @@ function EpisodeRow({
   )
 }
 
+function SaveButton({ id, onSave }: { id: string; onSave: () => void }): React.JSX.Element {
+  const { t } = useTranslation()
+  const waits = useSaves((s) => id in s)
+  const label = t(waits ? 'save.cancel' : 'save.one')
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={label}
+      title={label}
+      onClick={() => (waits ? cancelSaves([id]) : onSave())}
+    >
+      {waits ? <IconX /> : <IconDownload />}
+    </Button>
+  )
+}
+
+function SaveStatus({ id }: { id: string }): React.JSX.Element | null {
+  const { t } = useTranslation()
+  const save = useSaves((s) => s[id])
+  if (!save) return null
+  const label = t(`load.${save.stage}`)
+  return (
+    <div className="px-3 pb-3">
+      {save.stage === 'queue' ? (
+        <p className="text-muted-foreground text-sm">{label}</p>
+      ) : (
+        <LoadBar label={label} share={save.share} />
+      )}
+    </div>
+  )
+}
+
 function Files({
   item,
   hash,
@@ -216,15 +258,18 @@ function Files({
   })
   const [chosenSeason, setSeason] = useState<number | null>()
   const voices = useLibrary((s) => s.voices[cardKey(item)])
+  const saves = useSaves()
+  const { data: dubs = [] } = useQuery({
+    queryKey: ['kodik', entryKey(item, episode)],
+    queryFn: () => getDubs(item, episode),
+    enabled: item.anime === true,
+    retry: false,
+    staleTime: 10 * 60 * 1000
+  })
 
   if (isError) return <p className="text-destructive">{t('player.torrserver')}</p>
   if (!data) {
-    return (
-      <>
-        <p className="text-muted-foreground">{t('torrserver.waiting')}</p>
-        <TorrentStatus hash={hash} />
-      </>
-    )
+    return <TorrentStatus hash={hash} label={t('torrserver.waiting')} />
   }
   if (!data.length) return <p className="text-muted-foreground">{t('torrserver.no-video')}</p>
 
@@ -233,6 +278,15 @@ function Files({
   const inside = [...new Set([...refs.values()].map((r) => r.season))].sort((a, b) => a - b)
   const own = episode && inside.includes(episode.season) ? episode.season : null
   const season = inside.length < 2 ? null : chosenSeason === undefined ? own : chosenSeason
+
+  const shown = data.filter((file) => season === null || refs.get(file.id)?.season === season)
+  const save = (files: TorrFile[]): void =>
+    void saveFiles(
+      item,
+      hash,
+      files.map((file) => ({ file, episode: refs.get(file.id) ?? episode }))
+    )
+  const saving = shown.map((file) => saveId(hash, file)).filter((id) => id in saves)
 
   const kinds = (['audio', 'subtitles'] as const).map((kind) => ({
     kind,
@@ -250,11 +304,31 @@ function Files({
               value={labels.find((label) => label === voices?.[kind]) ?? null}
               values={labels}
               label={(label) => label || t('torrserver.separate')}
-              onChange={(label) => setVoices(item, { [kind]: label ?? undefined })}
+              onChange={(label) =>
+                setVoices(item, {
+                  [kind]: label ?? undefined,
+                  ...(kind === 'audio' ? { over: undefined } : {})
+                })
+              }
             />
           </div>
         ) : null
       )}
+      {dubs.some((dub) => !dub.subtitles) || voices?.over ? (
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex flex-col">
+            {t('kodik.over')}
+            <span className="text-muted-foreground text-sm">{t('kodik.over-hint')}</span>
+          </span>
+          <FilterSelect
+            all={t('kodik.over-none')}
+            value={voices?.over ?? null}
+            values={dubs.filter((dub) => !dub.subtitles).map((dub) => dub.name)}
+            label={teamOf}
+            onChange={(name) => setVoices(item, { over: name ?? undefined, audio: undefined })}
+          />
+        </div>
+      ) : null}
       {item.anime && episode ? (
         <label className="flex items-center justify-between gap-4">
           {t('torrserver.skip-intros')}
@@ -264,7 +338,7 @@ function Files({
           />
         </label>
       ) : null}
-      {wanted || inside.length > 1 ? (
+      {wanted || shown.length > 1 ? (
         <div className="flex flex-wrap items-center gap-2">
           {inside.length > 1 ? (
             <FilterSelect
@@ -275,6 +349,15 @@ function Files({
               onChange={setSeason}
             />
           ) : null}
+          {shown.length > 1 ? (
+            <Button
+              variant="secondary"
+              onClick={() => (saving.length ? cancelSaves(saving) : save(shown))}
+            >
+              {saving.length ? <IconX /> : <IconDownload />}
+              {t(saving.length ? 'save.cancel' : 'save.all')}
+            </Button>
+          ) : null}
           {wanted ? (
             <Button className="ml-auto" disabled={disabled} onClick={() => onPick(wanted, episode)}>
               <IconPlayerPlayFilled />
@@ -284,29 +367,32 @@ function Files({
         </div>
       ) : null}
       <ul className="-mx-3">
-        {data.map((file) => {
+        {shown.map((file) => {
           const ref = refs.get(file.id)
-          if (season !== null && ref?.season !== season) return null
           return (
             <li key={file.id}>
-              {ref ? (
-                <EpisodeRow
-                  item={item}
-                  season={seasons.find((s) => s.number === ref.season)!}
-                  episode={ref}
-                  file={file}
-                  disabled={disabled}
-                  onClick={() => onPick(file, ref)}
-                />
-              ) : (
-                <SourceRow
-                  title={fileName(file.path)}
-                  disabled={disabled}
-                  onClick={() => onPick(file, episode)}
-                >
-                  <span className="text-foreground text-sm">{size(file.length)}</span>
-                </SourceRow>
-              )}
+              <div className="flex items-start gap-1 *:first:min-w-0 *:last:mt-2.5 *:last:shrink-0">
+                {ref ? (
+                  <EpisodeRow
+                    item={item}
+                    season={seasons.find((s) => s.number === ref.season)!}
+                    episode={ref}
+                    file={file}
+                    disabled={disabled}
+                    onClick={() => onPick(file, ref)}
+                  />
+                ) : (
+                  <SourceRow
+                    title={fileName(file.path)}
+                    disabled={disabled}
+                    onClick={() => onPick(file, episode)}
+                  >
+                    <span className="text-foreground text-sm">{size(file.length)}</span>
+                  </SourceRow>
+                )}
+                <SaveButton id={saveId(hash, file)} onSave={() => save([file])} />
+              </div>
+              <SaveStatus id={saveId(hash, file)} />
             </li>
           )
         })}
@@ -317,31 +403,39 @@ function Files({
 
 export default function WatchDrawer({
   item,
+  titles,
   queries,
   seasons,
   picking: current,
   disabled,
+  dubbing,
+  loading,
   onPicking,
   onSource,
   onFile,
   onTorrent,
-  onLink
+  onLink,
+  onSave
 }: {
   item: CardItem
+  titles: string[] | undefined
   queries: string[] | undefined
   seasons: Season[]
   picking: Picking | null
   disabled: boolean
+  dubbing: DubProgress | null
+  loading: string | undefined
   onPicking: (picking: Picking | null) => void
   onSource: (source: string) => void
   onFile: (hash: string, file: TorrFile, episode?: EpisodeRef) => void
   onTorrent: (hash: string) => void
   onLink: (link: string) => void
+  onSave: (link: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const hasParser = useSettings((s) => s.parserUrl !== '')
   const [picking, setShown] = useState(current)
-  const [chosenQuery, setQuery] = useState<string>()
+  const [chosenQueries, setQueries] = useState<{ parser?: string; nyaa?: string }>({})
   const [filter, setFilter] = useState<Filter>({})
   if (current && current !== picking) {
     setShown(current)
@@ -350,9 +444,8 @@ export default function WatchDrawer({
     }
   }
   const season = seasons.find((s) => s.number === picking?.episode?.season && s.first === 1)?.number
-  const query = chosenQuery ?? queries?.[0] ?? ''
-  const [chosenTab, setTab] = useState<'parser' | 'torrserver' | 'link'>()
-  const tab = chosenTab ?? (hasParser ? 'parser' : 'torrserver')
+  const [chosenTab, setTab] = useState<'parser' | 'nyaa' | 'torrserver' | 'link'>()
+  const tab = chosenTab ?? (hasParser ? 'parser' : item.anime ? 'nyaa' : 'torrserver')
 
   return (
     <Drawer
@@ -377,10 +470,26 @@ export default function WatchDrawer({
           {picking?.error ? (
             <div role="alert" className="flex flex-col items-start gap-2">
               <p className="text-destructive">{t(`player.${picking.error}`)}</p>
-              {picking.error !== 'torrserver' ? <PlayerLog /> : null}
+              {['no-player', 'failed', 'stalled'].includes(picking.error) ? <PlayerLog /> : null}
             </div>
           ) : null}
-          {disabled ? <p role="status">{t('player.opening')}</p> : null}
+          {dubbing ? (
+            <div className="flex items-center gap-4">
+              <LoadBar
+                className="flex-1"
+                label={t(`load.${dubbing.stage}`)}
+                share={dubbing.share}
+              />
+              <Button variant="secondary" onClick={cancelDubbing}>
+                <IconX />
+                {t('kodik.cancel')}
+              </Button>
+            </div>
+          ) : disabled && loading ? (
+            <TorrentStatus hash={loading} label={t('load.start')} />
+          ) : disabled ? (
+            <LoadBar label={t('player.opening')} />
+          ) : null}
           {picking?.hash ? (
             <>
               <Button
@@ -412,6 +521,14 @@ export default function WatchDrawer({
                   <IconSearch />
                   {t('parser.title')}
                 </ToggleGroupItem>
+                {item.anime ? (
+                  <>
+                    <ToggleGroupItem value="nyaa">
+                      <IconTorii />
+                      Nyaa
+                    </ToggleGroupItem>
+                  </>
+                ) : null}
                 <ToggleGroupItem value="torrserver">
                   <IconServer2 />
                   {t('torrserver.title')}
@@ -421,17 +538,22 @@ export default function WatchDrawer({
                   {t('player.link')}
                 </ToggleGroupItem>
               </ToggleGroup>
-              {tab === 'parser' ? (
+              {tab === 'parser' || tab === 'nyaa' ? (
                 <Releases
+                  key={tab}
+                  source={tab}
                   type={item.type}
-                  queries={queries}
-                  query={query}
+                  queries={tab === 'nyaa' ? titles : queries}
+                  query={chosenQueries[tab] ?? (tab === 'nyaa' ? titles : queries)?.[0] ?? ''}
                   season={season}
+                  episode={picking?.episode && wantedEpisode(seasons, picking.episode)}
                   filter={filter}
                   disabled={disabled}
-                  onQuery={setQuery}
+                  onQuery={(query) => setQueries({ ...chosenQueries, [tab]: query })}
                   onFilter={setFilter}
                   onPick={onLink}
+                  // Anime always opens the list, and its files are saved from there
+                  onSave={item.anime ? undefined : onSave}
                 />
               ) : tab === 'torrserver' ? (
                 <Torrents item={item} disabled={disabled} onPick={onTorrent} />

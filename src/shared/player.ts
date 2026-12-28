@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const VIDEO_EXTENSIONS = ['mkv', 'mp4', 'm4v', 'avi', 'mov', 'webm', 'ts', 'm2ts', 'wmv']
 
-const source = z.string().regex(/^(https?:\/\/|\/|[a-z]:[\\/]|\\\\)/i)
+export const source = z.string().regex(/^(https?:\/\/|\/|[a-z]:[\\/]|\\\\)/i)
 const track = z.union([z.number(), z.literal(false)])
 const tracksSchema = z.object({ audio: track, subtitles: track })
 

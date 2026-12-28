@@ -196,7 +196,11 @@
     "log": "Player log",
     "stalled": "The player started, but the video has not begun within a minute. If the torrent is slow, wait a little longer. If the player window is frozen, close it and check the log.",
     "log-empty": "The player has not been started yet",
-    "link": "Link or file"
+    "link": "Link or file",
+    "no-ffmpeg": "Laying a dub over the video needs ffmpeg. Install it or set the dub to None.",
+    "no-match": "This dub does not fit the video: their sound differs too much. Choose another one.",
+    "no-dub": "Kodik does not have the chosen dub for this episode. Choose another one.",
+    "over-failed": "Could not lay the dub over the video. Check whether the torrent has peers or choose another dub."
   },
   "person": {
     "born": "Born",
@@ -239,7 +243,6 @@
     "remove": "Remove from the server",
     "remove-confirm": "Remove?",
     "seeders": "seeders: {{seeders}}",
-    "loaded": "{{percent}}% loaded",
     "audio": "Audio",
     "subtitles": "Subtitles",
     "built-in": "As in the video",
@@ -256,12 +259,14 @@
     "denied": "The service rejected the API key. Check it in settings.",
     "failed": "The service at {{url}} did not respond correctly. Check its address and type in settings.",
     "seeders": "Seeders: {{count}}",
-    "titles": "Title variants"
+    "titles": "Title variants",
+    "nyaa-failed": "Nyaa did not respond. Your provider may be blocking the site."
   },
   "release": {
     "seasons": "Seasons {{from}}–{{to}}",
     "episodes_one": "{{count}} episode",
     "episodes_other": "{{count}} episodes",
+    "episode": "Episode {{number}}",
     "episodes-of": "Episodes {{first}}–{{last}} of {{total}}",
     "episodes-range": "Episodes {{first}}–{{last}}",
     "more": "{{count}} more",
@@ -524,5 +529,34 @@
     "Watched": "Watched",
     "Ratings": "Ratings",
     "Planned": "Watchlist"
+  },
+  "kodik": {
+    "over": "Dub from Kodik",
+    "over-hint": "Plays over the video of the torrent",
+    "over-none": "None",
+    "dubbing": "Fitting the dub to the video…",
+    "cancel": "Cancel the dub"
+  },
+  "save": {
+    "one": "Save to this computer",
+    "all": "Save all",
+    "cancel": "Cancel saving",
+    "cancel-confirm": "Cancel?",
+    "show": "Show",
+    "hint": "Check whether the torrent has peers and the disk has enough space.",
+    "done_one": "{{count}} file saved",
+    "done_other": "{{count}} files saved",
+    "failed_one": "{{count}} file was not saved",
+    "failed_other": "{{count}} files were not saved",
+    "left_one": "Saving {{count}} file",
+    "left_other": "Saving {{count}} files"
+  },
+  "load": {
+    "queue": "In the queue",
+    "sound": "Loading the dub",
+    "match": "Matching the dub with the video",
+    "track": "Fitting the dub to the video",
+    "file": "Saving the file",
+    "start": "Loading the start of the video"
   }
 }

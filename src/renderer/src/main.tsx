@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useSettings } from './store/settings'
 import { syncMyShows } from './store/myshowsSync'
 import { syncShikimori } from './store/shikimoriSync'
+import { followSaves } from './store/saving'
 import { followPlayer } from './store/watching'
 import i18n from './i18n'
 
@@ -28,6 +29,7 @@ async function bootstrap(): Promise<void> {
   syncShikimori(queryClient)
   syncMyShows(queryClient)
   followPlayer(queryClient)
+  followSaves()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <ErrorBoundary>

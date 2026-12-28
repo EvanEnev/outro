@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useDetails } from '@renderer/hooks/useDetails'
 import { useSearchTitles } from '@renderer/hooks/useSearchTitles'
 import { useWatch } from '@renderer/hooks/useWatch'
+import { saveOpened } from '@renderer/store/saving'
+import { cancelDubbing } from '@renderer/store/watching'
 import TmdbImage from '@renderer/components/global/TmdbImage'
 import About from '@renderer/components/details/About'
 import Cast from '@renderer/components/details/Cast'
@@ -12,6 +14,7 @@ import Parts from '@renderer/components/details/Parts'
 import Rating from '@renderer/components/details/Rating'
 import ShikimoriStatus from '@renderer/components/details/ShikimoriStatus'
 import TorrentStatus from '@renderer/components/details/TorrentStatus'
+import LoadBar from '@renderer/components/global/LoadBar'
 import WatchDrawer from '@renderer/components/details/WatchDrawer'
 import Top, { CardItem } from '@renderer/components/home/Top'
 import FadeImage from '@renderer/components/global/FadeImage'
@@ -42,7 +45,8 @@ import {
   IconCheck,
   IconChevronDown,
   IconPlayerPlayFilled,
-  IconReplace
+  IconReplace,
+  IconX
 } from '@tabler/icons-react'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
@@ -122,8 +126,11 @@ function Title({
     poster: data.poster,
     anime: data.japanese !== null
   }
-  const { opening, loading, picking, setPicking, watch, ...sources } = useWatch(item, data.seasons)
-  const { open, openTorrent, openFile, openLink } = sources
+  const { opening, dubbing, loading, picking, setPicking, watch, ...sources } = useWatch(
+    item,
+    data.seasons
+  )
+  const { open, openTorrent, openFile, openLink, listLink } = sources
   const titles = useSearchTitles(data, type, picking?.episode?.season, picking !== null)
 
   const below = useRef<HTMLDivElement>(null)
@@ -197,7 +204,7 @@ function Title({
           >
             <IconPlayerPlayFilled />
             {opening
-              ? t('player.opening')
+              ? t(dubbing ? 'kodik.dubbing' : 'player.opening')
               : [
                   t(resumeAt ? 'details.continue' : 'details.watch'),
                   episode && `S${episode.season}E${episode.episode}`,
@@ -206,7 +213,17 @@ function Title({
                   .filter(Boolean)
                   .join(' ')}
           </Button>
-          {entry ? (
+          {dubbing ? (
+            <Button
+              className="size-12"
+              variant="secondary"
+              aria-label={t('kodik.cancel')}
+              title={t('kodik.cancel')}
+              onClick={cancelDubbing}
+            >
+              <IconX className="size-5" />
+            </Button>
+          ) : entry ? (
             <Button
               className="size-12"
               variant="secondary"
@@ -272,7 +289,11 @@ function Title({
             />
           ) : null}
         </div>
-        {loading ? <TorrentStatus hash={loading} /> : null}
+        {dubbing ? (
+          <LoadBar label={t(`load.${dubbing.stage}`)} share={dubbing.share} className="max-w-md" />
+        ) : loading ? (
+          <TorrentStatus hash={loading} label={t('load.start')} />
+        ) : null}
         {p < 0.2 ? (
           <Button
             variant="ghost"
@@ -315,15 +336,23 @@ function Title({
 
       <WatchDrawer
         item={item}
+        titles={titles}
         queries={titles?.map((s) => (type === 'movie' && year ? `${s} ${year}` : s))}
         seasons={data.seasons}
         picking={picking}
         disabled={opening}
+        dubbing={dubbing}
+        loading={loading}
         onPicking={setPicking}
         onSource={(source) => void open(source, picking?.episode)}
         onFile={(hash, file, episode) => void openFile(hash, file, episode)}
         onTorrent={(hash) => void openTorrent(hash, picking?.episode)}
         onLink={(link) => void openLink(link, picking?.episode)}
+        onSave={(link) =>
+          void listLink(link, picking?.episode)
+            .then(() => saveOpened(item))
+            .catch(console.error)
+        }
       />
     </div>
   )

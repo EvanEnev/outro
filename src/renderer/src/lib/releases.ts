@@ -95,15 +95,23 @@ const VOICES: [string, ...RegExp[]][] = [
 ]
 
 const RANGE = '0*(\\d{1,2})(?:\\s*[-–]\\s*(?:s|с)?0*(\\d{1,2}))?'
+// In "Season 2 - 05" and "S2 - 05" the second number is an episode
+const CLOSE_RANGE = '0*(\\d{1,2})(?:(?:[-–]|\\s*[-–]\\s*[sс])0*(\\d{1,2}))?'
 const SEASONS = [
   word(`${RANGE}(?:st|nd|rd|th|-?[йяе])?\\s*(?:сезон[а-яі]*|seasons?)`),
-  word(`(?:сезони?|сезоны|seasons?)\\s*:?\\s*${RANGE}`),
-  word(`(?:тв|tv)[- ]?${RANGE}`),
-  /(?<![\p{L}\d])s0*(\d{1,2})(?:\s*-\s*s?0*(\d{1,2}))?(?=$|[^\p{L}\d]|e\d)/iu,
+  word(`(?:сезони|сезоны|seasons)\\s*:?\\s*${RANGE}`),
+  word(`(?:сезон|season)\\s*:?\\s*${CLOSE_RANGE}`),
+  word(`(?:тв|tv)[- ]?${CLOSE_RANGE}`),
+  /(?<![\p{L}\d])s0*(\d{1,2})(?:(?:-s?|\s*-\s*s)0*(\d{1,2}))?(?=$|[^\p{L}\d]|e\d)/iu,
   /(?<!\d)0*(\d{1,2})[xх]\d{1,3}(?!\d)/iu
 ]
 
+const SEASON_LIST =
+  /(?<![\p{L}\d])(?:s|seasons? ?)\d{1,2}(?:\s?\+\s?(?:s|season ?)?\d{1,2}(?![\p{L}\d]))+/iu
+
 function seasonsOf(title: string): number[] {
+  const list = SEASON_LIST.exec(title)?.[0].match(/\d+/g)
+  if (list) return list.map(Number)
   for (const pattern of SEASONS) {
     const m = pattern.exec(title)
     if (!m) continue
@@ -117,9 +125,25 @@ function seasonsOf(title: string): number[] {
 const EPISODES =
   /(?<![\d+])0*(\d{1,4})(?:\s*[-–]\s*0*(\d{1,4}))?(?:\+\d+)?(?:\s*(?:сер|эп)[\p{L}.]*)?\s*(?:из|of|з)\s*0*(\d{1,4})(?!\d)|\[0*(\d{1,4})-0*(\d{1,4})\]/iu
 
+const NUMBERED = [
+  /[[(](?!(?:19|20)\d\d)0*(\d{1,4})\s?[-–~]\s?0*(\d{1,4})(?=[\])+])/u,
+  /(?<![\p{L}\d])s\d{1,2}[ .]?e0*(\d{1,4})(?:-?e0*(\d{1,4})|-0*(\d{1,4}))?(?![\dpрi])/iu,
+  /(?<!\d)\d{1,2}[xх]0*(\d{1,3})(?!\d)/iu,
+  /(?<![\p{L}\d])(?:e|(?:ep|episode|серия)[ ._]?)0*(\d{1,4})(?![\p{L}\d])/iu,
+  /\s[-–]\s(?!(?:19|20)\d\d)0*(\d{2,4})(?:\s?[-–~]\s?0*(\d{2,4}))?(?:\s?v\d)?(?=\s*(?:end\s*)?(?:[[(]|\.\w+$|$))/iu
+]
+
+function numberedIn(title: string): ReleaseInfo['episodes'] {
+  for (const pattern of NUMBERED) {
+    const [, first, ...ends] = pattern.exec(title) ?? []
+    if (first) return { first: Number(first), last: Number(ends.find(Boolean) ?? first) }
+  }
+  return undefined
+}
+
 function episodesOf(title: string): ReleaseInfo['episodes'] {
   const m = EPISODES.exec(title)
-  if (!m) return undefined
+  if (!m) return numberedIn(title)
   if (m[4]) return { first: Number(m[4]), last: Number(m[5]) }
   return m[2]
     ? { first: Number(m[1]), last: Number(m[2]), total: Number(m[3]) }
@@ -189,21 +213,66 @@ export function parseReleases(body: string): Release[] {
     .sort((a, b) => b.seeders - a.seeders)
 }
 
+const UNITS = ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB']
+
+export function bytesOf(text: string): number {
+  const [amount, unit] = text.trim().split(' ')
+  return Math.round(Number(amount) * 1024 ** UNITS.indexOf(unit)) || 0
+}
+
+export function parseNyaa(html: string): Release[] {
+  const page = new DOMParser().parseFromString(html, 'text/html')
+  return [...page.querySelectorAll('.torrent-list tbody tr')].flatMap((row) => {
+    const link = row.querySelector('a[href^="magnet:"]')?.getAttribute('href')
+    const title = row.querySelector('a[href^="/view/"]:not(.comments)')?.textContent
+    if (!link || !title) return []
+    const [size, , seeders] = [...row.querySelectorAll('td')].slice(3).map((td) => td.textContent)
+    return [
+      {
+        ...parseTitle(title),
+        voices: [],
+        title,
+        link,
+        size: bytesOf(size),
+        seeders: Number(seeders),
+        tracker: 'Nyaa'
+      }
+    ]
+  })
+}
+
 export interface Filter {
   quality?: number | null
   voice?: string | null
   season?: number | null
 }
 
+export interface Wanted {
+  season: number
+  numbers: number[]
+  absolute?: number
+}
+
+/** 3: has the episode, 2: has its season, 1: has its number but names no season, 0: does not fit */
+export function fitOf({ seasons, episodes }: ReleaseInfo, wanted?: Wanted): number {
+  if (!wanted || (seasons.length && !seasons.includes(wanted.season))) return 0
+  if (!episodes) return seasons.length ? 2 : 0
+  const { first, last } = episodes
+  const has = (number?: number): boolean =>
+    number !== undefined && number >= first && number <= last
+  if (!seasons.length) return has(wanted.absolute) ? 1 : 0
+  return wanted.numbers.some(has) ? 3 : 0
+}
+
 const inSeason = (r: Release, season: number): boolean =>
   r.seasons.length ? r.seasons.includes(season) : season === 1
 
-export const filterReleases = (releases: Release[], f: Filter): Release[] =>
+export const filterReleases = (releases: Release[], f: Filter, wanted?: Wanted): Release[] =>
   releases.filter(
     (r) =>
       (!f.quality || r.quality === f.quality) &&
       (!f.voice || r.voices.includes(f.voice)) &&
-      (!f.season || inSeason(r, f.season))
+      (!f.season || inSeason(r, f.season) || (f.season === wanted?.season && fitOf(r, wanted) > 0))
   )
 
 export function filterValues<K extends keyof Filter>(
@@ -227,12 +296,18 @@ export interface Prefer extends Pick<Filter, 'quality' | 'voice'> {
   sort?: 'size' | null
 }
 
-export function sortReleases(releases: Release[], { quality, voice, sort }: Prefer): Release[] {
+export function sortReleases(
+  releases: Release[],
+  { quality, voice, sort }: Prefer,
+  wanted?: Wanted
+): Release[] {
+  const fit = (r: Release): number => (r.seeders ? fitOf(r, wanted) : 0)
   const score = (r: Release): number =>
     r.seeders
       ? (voice && r.voices.includes(voice) ? 2 : 0) + (quality && r.quality === quality ? 1 : 0)
       : 0
   return releases.toSorted(
-    (a, b) => score(b) - score(a) || (sort ? b.size - a.size : b.seeders - a.seeders)
+    (a, b) =>
+      fit(b) - fit(a) || score(b) - score(a) || (sort ? b.size - a.size : b.seeders - a.seeders)
   )
 }

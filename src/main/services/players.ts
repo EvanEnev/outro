@@ -4,9 +4,9 @@ import { randomUUID } from 'crypto'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs'
 import { connect, createServer, type AddressInfo } from 'net'
 import { homedir } from 'os'
-import { basename, delimiter, join } from 'path'
+import { basename, delimiter, isAbsolute, join } from 'path'
 import { createInterface } from 'readline'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 import { promisify } from 'util'
 import type { Player, PlayRequest, Tracks } from '../../shared/player'
 
@@ -58,16 +58,19 @@ const FOLDERS: Partial<Record<NodeJS.Platform, (string | undefined)[]>> = {
   darwin: ['/opt/homebrew/bin', '/usr/local/bin', '/Applications', join(homedir(), 'Applications')]
 }
 
-export function listPlayers(): Player[] {
+export function locate(files: string[]): string | undefined {
   const folders = [...(env.PATH ?? '').split(delimiter), ...(FOLDERS[platform] ?? [])]
   const extension = platform === 'win32' ? '.exe' : ''
-  return Object.entries(KNOWN[platform] ?? {}).flatMap(([name, files]) => {
-    const path = files
-      .flatMap((file) => folders.map((folder) => folder && join(folder, file + extension)))
-      .find((candidate) => candidate && existsSync(candidate))
+  return files
+    .flatMap((file) => folders.flatMap((folder) => (folder ? join(folder, file + extension) : [])))
+    .find((candidate) => existsSync(candidate))
+}
+
+export const listPlayers = (): Player[] =>
+  Object.entries(KNOWN[platform] ?? {}).flatMap(([name, files]) => {
+    const path = locate(files)
     return path ? [{ name, path }] : []
   })
-}
 
 export const executable = (path: string): string => {
   if (!path.endsWith('.app')) return path
@@ -168,7 +171,9 @@ const lastAudio = (streams: Record<string, Record<string, string>>): number =>
 
 async function vlc(request: PlayRequest, fullscreen: boolean): Promise<Launch> {
   const { source, title, start, audio, subtitles } = request
-  const slaves = [audio, subtitles].filter(Boolean)
+  const slaves = [audio, subtitles]
+    .filter((track) => track !== undefined)
+    .map((track) => (isAbsolute(track) ? pathToFileURL(track).href : track))
   const port = await freePort()
   const password = randomUUID()
   const authorization = `Basic ${Buffer.from(`:${password}`).toString('base64')}`

@@ -13,6 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import SavesStatus from '@renderer/components/global/SavesStatus'
 import SearchBox from '@renderer/components/global/SearchBox'
 import UpdateButton from '@renderer/components/global/UpdateButton'
 import { Button } from '@renderer/components/ui/button'
@@ -83,6 +84,7 @@ export default function Layout(): React.JSX.Element {
           ))}
         </nav>
         <SearchBox />
+        <SavesStatus />
         <UpdateButton />
         <NavLink
           to="/settings"

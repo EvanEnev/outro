@@ -15,7 +15,10 @@ export interface TorrFile extends Named {
   subtitles?: Track[]
 }
 
-export type Voices = Partial<Record<'audio' | 'subtitles', string>> & { intros?: boolean }
+/** `over` is a Kodik dub laid over the video of a torrent */
+export type Voices = Partial<Record<'audio' | 'subtitles' | 'over', string>> & {
+  intros?: boolean
+}
 
 export function serverAddress(text: string): string | undefined {
   const url = text.includes('://') ? text : `https://${text}`

@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { AnimeIds } from '../shared/anime'
 import type { Config } from '../shared/config'
+import type { DubProblem, DubProgress, DubRequest, SaveRequest } from '../shared/files'
 import type { Player, PlayRequest, PlayResult, Tracks } from '../shared/player'
 
 export const api = {
@@ -36,6 +37,31 @@ export const api = {
   update: {
     get: (): Promise<string | null> => ipcRenderer.invoke('update:get'),
     install: (): Promise<void> => ipcRenderer.invoke('update:install')
+  },
+  files: {
+    dub: async (
+      own: string,
+      request: DubRequest,
+      onProgress: (progress: DubProgress) => void
+    ): Promise<{ track?: string | null; problem?: DubProblem }> => {
+      const handler = (_e: unknown, id: string, progress: DubProgress): void => {
+        if (id === own) onProgress(progress)
+      }
+      ipcRenderer.on('files:dubbing', handler)
+      try {
+        return await ipcRenderer.invoke('files:dub', own, request)
+      } finally {
+        ipcRenderer.removeListener('files:dubbing', handler)
+      }
+    },
+    pickFolder: (): Promise<string | null> => ipcRenderer.invoke('files:pickFolder'),
+    save: (request: SaveRequest): Promise<{ file?: string | null; problem?: DubProblem }> =>
+      ipcRenderer.invoke('files:save', request),
+    cancel: (id: string): Promise<void> => ipcRenderer.invoke('files:cancel', id),
+    show: (file: string): Promise<void> => ipcRenderer.invoke('files:show', file),
+    onProgress: (cb: (id: string, share: number) => void): void => {
+      ipcRenderer.on('files:progress', (_e, id, share) => cb(id, share))
+    }
   },
   player: {
     pickFile: (kind: 'video' | 'player'): Promise<string | null> =>

@@ -67,6 +67,18 @@
   }
 }
 
+@utility animate-sweep {
+  animation: sweep 1.4s ease-in-out infinite;
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
 @utility animate-nudge {
   animation: nudge 1.6s ease-in-out 1s 3;
 }

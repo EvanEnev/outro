@@ -1,6 +1,7 @@
 import type { CardItem } from '@renderer/components/home/Top'
-import { parseReleases, type Release } from '@renderer/lib/releases'
+import { parseNyaa, parseReleases, type Release } from '@renderer/lib/releases'
 import { useSettings } from '@renderer/store/settings'
+import { NYAA_URL } from '../../../shared/anime'
 
 const CATEGORIES = { movie: '2000,5070', tv: '5000' }
 
@@ -27,4 +28,11 @@ export async function searchReleases(query: string, type: CardItem['type']): Pro
   if (res.status === 401 || res.status === 403) throw new Error('denied')
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`)
   return parseReleases(res.body)
+}
+
+export async function searchNyaa(query: string): Promise<Release[]> {
+  const search = new URLSearchParams({ c: '1_0', s: 'seeders', o: 'desc', q: query })
+  const { status, body } = await window.api.fetch(`${NYAA_URL}/?${search}`, undefined, 30_000)
+  if (status !== 200) throw new Error(`Nyaa: HTTP ${status}`)
+  return parseNyaa(body)
 }

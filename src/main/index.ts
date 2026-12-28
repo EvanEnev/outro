@@ -4,6 +4,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerAnimeIpc } from './ipc/anime'
 import { registerConfigIpc } from './ipc/config'
+import { registerFilesIpc } from './ipc/files'
 import { registerHttpIpc } from './ipc/http'
 import { registerPlayerIpc } from './ipc/player'
 import { registerShikimoriIpc } from './ipc/shikimori'
@@ -11,6 +12,7 @@ import { registerStoreIpc } from './ipc/store'
 import { registerTorrServerIpc } from './ipc/torrserver'
 import { registerUpdatesIpc } from './ipc/updates'
 import { stopPlayer } from './services/player'
+import { dropSaves } from './services/saves'
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -56,6 +58,7 @@ app.on('second-instance', () => {
 app.whenReady().then(() => {
   registerAnimeIpc()
   registerConfigIpc()
+  registerFilesIpc()
   registerHttpIpc()
   registerPlayerIpc()
   registerShikimoriIpc()
@@ -81,4 +84,7 @@ app.on('window-all-closed', () => {
   }
 })
 
-app.on('will-quit', stopPlayer)
+app.on('will-quit', () => {
+  stopPlayer()
+  dropSaves()
+})

@@ -34,7 +34,10 @@ function ProgressIndicator({ className, ...props }: ProgressPrimitive.Indicator.
   return (
     <ProgressPrimitive.Indicator
       data-slot="progress-indicator"
-      className={cn('bg-primary h-full transition-all', className)}
+      className={cn(
+        'bg-primary data-indeterminate:animate-sweep h-full rounded-full transition-all data-indeterminate:w-1/3 motion-reduce:data-indeterminate:w-full motion-reduce:data-indeterminate:animate-pulse',
+        className
+      )}
       {...props}
     />
   )

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
+import { IconDownload } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
-import { searchReleases } from '@renderer/api/parser'
+import { searchNyaa, searchReleases } from '@renderer/api/parser'
 import SourceRow from '@renderer/components/details/SourceRow'
 import { CardItem } from '@renderer/components/home/Top'
 import { Button } from '@renderer/components/ui/button'
@@ -21,7 +22,8 @@ import {
   filterValues,
   qualityName,
   sortReleases,
-  type Filter
+  type Filter,
+  type Wanted
 } from '@renderer/lib/releases'
 import { setPrefer, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
@@ -63,25 +65,31 @@ export function FilterSelect<T extends string | number>({
 }
 
 export default function Releases({
+  source,
   type,
   queries,
   query,
   season,
+  episode,
   filter: chosen,
   disabled,
   onQuery,
   onFilter,
-  onPick
+  onPick,
+  onSave
 }: {
+  source: 'parser' | 'nyaa'
   type: CardItem['type']
   queries: string[] | undefined
   query: string
   season: number | undefined
+  episode: Wanted | undefined
   filter: Filter
   disabled: boolean
   onQuery: (query: string) => void
   onFilter: (filter: Filter) => void
   onPick: (link: string) => void
+  onSave?: (link: string) => void
 }): React.JSX.Element {
   const { t } = useTranslation()
   const size = useSize()
@@ -89,19 +97,24 @@ export default function Releases({
   const voiceLabel = useVoiceLabel()
   const prefer = useLibrary((s) => s.prefer)
   const { parserType, parserUrl, parserKey } = useSettings()
+  const nyaa = source === 'nyaa'
   const { data, error } = useQuery({
-    queryKey: ['parser', parserType, parserUrl, parserKey, type, query],
-    queryFn: () => searchReleases(query, type),
-    enabled: parserUrl !== '' && query !== '',
+    queryKey: nyaa ? ['nyaa', query] : ['parser', parserType, parserUrl, parserKey, type, query],
+    queryFn: () => (nyaa ? searchNyaa(query) : searchReleases(query, type)),
+    enabled: (nyaa || parserUrl !== '') && query !== '',
     retry: false,
     staleTime: 10 * 60 * 1000
   })
 
-  if (!parserUrl) return <p className="text-muted-foreground">{t('parser.off')}</p>
+  if (!nyaa && !parserUrl) return <p className="text-muted-foreground">{t('parser.off')}</p>
 
   const wanted = data && season && filterReleases(data, { season }).length ? season : null
-  const filter = { ...chosen, season: chosen.season === undefined ? wanted : chosen.season }
-  const shown = data && sortReleases(filterReleases(data, filter), prefer)
+  const filter = {
+    ...chosen,
+    season: chosen.season === undefined ? wanted : chosen.season,
+    voice: nyaa ? null : chosen.voice
+  }
+  const shown = data && sortReleases(filterReleases(data, filter, episode), prefer, episode)
 
   return (
     <>
@@ -142,7 +155,9 @@ export default function Releases({
       </div>
       {error ? (
         <p role="alert" className="text-destructive">
-          {t(error.message === 'denied' ? 'parser.denied' : 'parser.failed', { url: parserUrl })}
+          {nyaa
+            ? t('parser.nyaa-failed')
+            : t(error.message === 'denied' ? 'parser.denied' : 'parser.failed', { url: parserUrl })}
         </p>
       ) : !data || !shown ? (
         <div role="status" aria-label={t('parser.searching')} className="flex flex-col gap-3">
@@ -198,11 +213,11 @@ export default function Releases({
           {shown.length ? (
             <ul className="-mx-3">
               {shown.map((release, i) => (
-                <li key={i}>
+                <li key={i} className="flex items-start gap-1 *:first:min-w-0">
                   <SourceRow
                     lead={qualityName(release.quality)}
                     note={release.source}
-                    tags={tags(release, filter.voice ?? prefer.voice)}
+                    tags={tags(release, filter.voice ?? prefer.voice, episode)}
                     title={release.title}
                     disabled={disabled}
                     onClick={() => onPick(release.link)}
@@ -213,6 +228,19 @@ export default function Releases({
                     </span>
                     <span title={release.tracker}>{release.tracker}</span>
                   </SourceRow>
+                  {onSave ? (
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      className="mt-2.5"
+                      disabled={disabled}
+                      aria-label={t('save.one')}
+                      title={t('save.one')}
+                      onClick={() => onSave(release.link)}
+                    >
+                      <IconDownload />
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>

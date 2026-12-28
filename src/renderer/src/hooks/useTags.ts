@@ -1,29 +1,35 @@
 import { useTranslation } from 'react-i18next'
 import type { Tag } from '@renderer/components/details/SourceRow'
-import { VOICE_KINDS, type ReleaseInfo } from '@renderer/lib/releases'
+import { fitOf, VOICE_KINDS, type ReleaseInfo, type Wanted } from '@renderer/lib/releases'
 
 const MAX_VOICES = 6
 
-export function useTags(): (info: ReleaseInfo, voice?: string | null) => Tag[] {
+export function useTags(): (info: ReleaseInfo, voice?: string | null, wanted?: Wanted) => Tag[] {
   const { t } = useTranslation()
   const voiceLabel = useVoiceLabel()
-  return ({ seasons, episodes, hdr, hevc, voices }, voice) => {
+  return (info, voice, wanted) => {
+    const { seasons, episodes, hdr, hevc, voices } = info
+    const fits = fitOf(info, wanted) > 0
     const sorted = voices.toSorted((a, b) => Number(b === voice) - Number(a === voice))
     const hidden = sorted.length - MAX_VOICES
     const from = seasons[0]
     const to = seasons.at(-1)
     return [
       from !== undefined && {
+        active: fits && !episodes,
         label:
           from === to
             ? t('details.season-number', { number: from })
             : t('release.seasons', { from, to })
       },
       episodes && {
+        active: fits,
         label:
           episodes.first === 1 && episodes.last === episodes.total
             ? t('release.episodes', { count: episodes.total })
-            : t(episodes.total ? 'release.episodes-of' : 'release.episodes-range', episodes)
+            : episodes.first === episodes.last && !episodes.total
+              ? t('release.episode', { number: episodes.first })
+              : t(episodes.total ? 'release.episodes-of' : 'release.episodes-range', episodes)
       },
       hdr && { label: 'HDR' },
       hevc && { label: 'HEVC' },

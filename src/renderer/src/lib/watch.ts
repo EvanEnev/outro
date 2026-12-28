@@ -1,4 +1,5 @@
 import type { CardItem } from '@renderer/components/home/Top'
+import type { Wanted } from '@renderer/lib/releases'
 import type { Tracks } from '../../../shared/player'
 
 export interface EpisodeRef {
@@ -217,6 +218,14 @@ export function absoluteNumber(
     .filter((s) => s.number > 0 && s.number < season)
     .reduce((sum, s) => sum + s.episodes, 0)
   return before + episode - current.first + 1
+}
+
+/** Releases count episodes from the start of the season, of the show, or like the app does */
+export function wantedEpisode(seasons: Season[], ref: EpisodeRef): Wanted {
+  const first = seasons.find((s) => s.number === ref.season)?.first ?? 1
+  const absolute = absoluteNumber(seasons, ref)
+  const numbers = [ref.episode, ref.episode - first + 1, absolute ?? ref.episode]
+  return { season: ref.season, numbers, absolute }
 }
 
 export const airedEpisodes = (seasons: Season[]): EpisodeRef[] =>

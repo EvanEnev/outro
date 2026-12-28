@@ -15,6 +15,7 @@ import {
   seasonStarts,
   toSeasons,
   watchDates,
+  wantedEpisode,
   watchedTitles,
   withProgress,
   withWatched
@@ -38,6 +39,7 @@ import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
 import { configFor } from '../../../shared/config.ts'
+import { align, RATE, soundOf } from '../../../main/services/align.ts'
 import { parseBiography } from './biography.ts'
 import { mirrorUrl } from '../../../shared/tmdb.ts'
 import { kinopoiskIds, parseScores } from './kinopoisk.ts'
@@ -54,11 +56,14 @@ import {
   torrentOf,
   withTracks
 } from './torrents.ts'
+import { bestStream, dubsOf, linksPath, parsePlayer } from './kodik.ts'
 import {
+  bytesOf,
   filterReleases,
   filterValues,
   parseReleases,
   parseTitle,
+  fitOf,
   sortReleases
 } from './releases.ts'
 
@@ -472,7 +477,7 @@ test('parseTitle: названия с трекеров', () => {
     '1,2,3,4,5',
     '1,62,62'
   ])
-  assert.deepEqual(parse('Show.S03E04.1080p.WEB-DL'), [1080, 'WEB-DL', '', '3', undefined])
+  assert.deepEqual(parse('Show.S03E04.1080p.WEB-DL'), [1080, 'WEB-DL', '', '3', '4,4,'])
   assert.equal(parse('Фрирен [TV+Special] [28+11 из 28+11]')[4], '1,28,28')
   assert.deepEqual(parse('El Camino: фильм по мотивам с субтитрами'), [
     undefined,
@@ -482,6 +487,22 @@ test('parseTitle: названия с трекеров', () => {
     undefined
   ])
   assert.deepEqual(parse('Mob Psycho 100 720p'), [720, undefined, '', '', undefined])
+
+  const numbers = (title) => parse(title).slice(3)
+  assert.deepEqual(numbers('[Erai-raws] Frieren 2nd Season - 09 [1080p][15B7C196]'), ['2', '9,9,'])
+  assert.deepEqual(numbers('[SubsPlease] Frieren S2 - 06 (1080p) [31F231BC].mkv'), ['2', '6,6,'])
+  assert.deepEqual(numbers('[Erai-raws] Spy x Family Season 3 - 10v2 [1080p]'), ['3', '10,10,'])
+  assert.deepEqual(numbers('[SubsPlease] Frieren - 21 (1080p) [CD26CDE9].mkv'), ['', '21,21,'])
+  assert.deepEqual(numbers('[ToonsHub] One Piece EP1164 1080p WEB-DL'), ['', '1164,1164,'])
+  assert.deepEqual(numbers('SPY.x.FAMILY.S01E13-E25.1080p.BluRay'), ['1', '13,25,'])
+  assert.deepEqual(numbers('Show S02E05-1080p'), ['2', '5,5,'])
+  assert.deepEqual(numbers('[SubsPlease] Frieren S2 (01-10) (1080p) [Batch]'), ['2', '1,10,'])
+  assert.deepEqual(numbers('[Trix] Kimetsu no Yaiba S01-05 (BD 1080p)'), ['1,2,3,4,5', undefined])
+  assert.deepEqual(numbers('[EMBER] Spy x Family (2022-2023) (Season 1 + 2 + Movie)'), [
+    '1,2',
+    undefined
+  ])
+  assert.deepEqual(numbers('Demon Slayer S1+S2+S3 + Movie [BD][1080p]'), ['1,2,3', undefined])
 })
 
 test('фильтры раздач', () => {
@@ -543,6 +564,48 @@ test('episodesIn: серии раздачи в нумерации приложе
     ['2x62', '1x61']
   )
   assert.deepEqual(refs(['Movie.2020.mkv'], true, []), [undefined])
+})
+
+test('раздачи с нужной серией сверху', () => {
+  const seasons = [
+    { number: 1, episodes: 28, first: 1 },
+    { number: 2, episodes: 10, first: 1 }
+  ]
+  const wanted = wantedEpisode(seasons, { season: 2, episode: 10 })
+  const fit = (title) => fitOf(parseTitle(title), wanted)
+  assert.equal(fit('Frieren 2nd Season - 10 [1080p]'), 3)
+  assert.equal(fit('Frieren S2 (01-10) (1080p)'), 3)
+  assert.equal(fit('Frieren S2 - 38 (1080p)'), 3)
+  assert.equal(fit('Frieren (Season 02) [1080p] (Batch)'), 2)
+  assert.equal(fit('Frieren - 38 (1080p)'), 1)
+  assert.equal(fit('Frieren S2 - 09 (1080p)'), 0)
+  assert.equal(fit('Frieren - 10 (1080p)'), 0)
+  assert.equal(fit('Frieren S01 1080p'), 0)
+
+  const names = [
+    'S2 - 09 (1080p)',
+    'S2 (1080p)',
+    ' - 38 (1080p)',
+    'S1 - 10 (1080p)',
+    'S2 - 10 (1080p)'
+  ]
+  const all = names.map((title, i) => ({
+    ...parseTitle(`A ${title}`),
+    title,
+    seeders: 9 - i,
+    size: 1
+  }))
+  const shown = sortReleases(filterReleases(all, { season: 2 }, wanted), {}, wanted)
+  assert.deepEqual(
+    shown.map((r) => r.title),
+    [names[4], names[1], names[2], names[0]]
+  )
+
+  const through = wantedEpisode([{ number: 2, episodes: 12, first: 13 }], {
+    season: 2,
+    episode: 15
+  })
+  assert.equal(fitOf(parseTitle('A S2 - 03 (1080p)'), through), 3)
 })
 
 test('sortReleases: любимое сверху, мёртвые раздачи не поднимаем', () => {
@@ -1073,4 +1136,107 @@ test('биография: разделы с эмодзи разбираются,
     projects: [],
     facts: ''
   })
+})
+
+test('bytesOf', () => {
+  assert.equal(bytesOf('1.5 GiB'), 1.5 * 1024 ** 3)
+  assert.equal(bytesOf(' 700 MiB'), 700 * 1024 ** 2)
+  assert.equal(bytesOf('12 Bytes'), 12)
+  assert.equal(bytesOf('?'), 0)
+})
+
+test('dubsOf', () => {
+  const site = 'https://kodik.test'
+  const video = (number, dubbing, views, iframe_url = `//kodik.test/season/1/a?e=${number}`) => ({
+    number,
+    iframe_url,
+    views,
+    data: { dubbing }
+  })
+  const videos = [
+    video('1', 'Субтитры Crunchyroll', 900),
+    video('1', 'Озвучка AniDUB', 5),
+    video('1', 'Озвучка AniLibria', 70),
+    video('1', 'Озвучка AniLibria', 1),
+    video('1', 'Озвучка Alloha', 999, 'https://other.test/?e=1'),
+    video('2', 'Озвучка SHIZA', 80)
+  ]
+  assert.deepEqual(
+    dubsOf(videos, 1, site).map((d) => [d.team, d.subtitles, d.views]),
+    [
+      ['AniLibria', false, 70],
+      ['AniDUB', false, 5],
+      ['Crunchyroll', true, 900]
+    ]
+  )
+  assert.equal(dubsOf(videos, 2, site)[0].page, 'https://kodik.test/season/1/a?e=2')
+  assert.deepEqual(dubsOf(videos, 3, site), [])
+})
+
+test('Kodik: от страницы до видео', () => {
+  const html = `<script type="text/javascript" src="/assets/js/app.player_single.1f.js"></script>
+    var urlParams = '{"d":"k.test","d_sign":"s:1","ref":""}';
+    vInfo.type = 'seria'; vInfo.hash = 'abc'; vInfo.id = '42';`
+  assert.deepEqual(parsePlayer(html), {
+    script: '/assets/js/app.player_single.1f.js',
+    form: { d: 'k.test', d_sign: 's:1', ref: '', type: 'seria', hash: 'abc', id: '42' }
+  })
+  assert.throws(() => parsePlayer('<html>заглушка</html>'))
+  assert.equal(linksPath('$.ajax({type:"POST",url:atob("L2Z0b3I=")})'), '/ftor')
+
+  const hide = (link, by) =>
+    btoa(link).replace(/[a-z]/gi, (letter) => {
+      const first = letter <= 'Z' ? 65 : 97
+      return String.fromCharCode(((letter.charCodeAt(0) - first + by) % 26) + first)
+    })
+  for (const by of [0, 8, 25]) {
+    const links = {
+      360: [{ src: hide('//cdn.test/s/360.mp4:hls:manifest.m3u8', by) }],
+      720: [{ src: hide('//cdn.test/s/720.mp4:hls:manifest.m3u8', by) }]
+    }
+    assert.equal(bestStream(links), 'https://cdn.test/s/720.mp4:hls:manifest.m3u8')
+    assert.match(bestStream({ ...links, 1080: [{ src: '???' }] }), /720/)
+  }
+  const both = { 480: [{ src: btoa('//cdn.test/480') }], 720: [{ src: btoa('//cdn.test/720') }] }
+  assert.equal(bestStream(both, 480), 'https://cdn.test/480')
+  assert.throws(() => bestStream({}))
+})
+
+test('озвучка ложится на видео с вырезанными и вставленными кусками', async () => {
+  let seed = 7
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  const noise = (seconds) => {
+    const samples = new Int16Array(seconds * RATE)
+    for (let i = 0; i < samples.length; i += RATE / 10) {
+      const volume = random() ** 3 * 12000
+      for (let j = i; j < i + RATE / 10; j++) samples[j] = (random() - 0.5) * volume
+    }
+    return samples
+  }
+  const at = (samples, from, to) => samples.slice(from * RATE, to * RATE)
+  const join = (...parts) => Int16Array.from(parts.flatMap((part) => [...part]))
+  const video = noise(600)
+  const listen = async (from, length) => soundOf(at(video, from, from + length))
+  const fit = (dub) => align(600, soundOf(dub), listen)
+  const near = (a, b, by) => assert.ok(Math.abs(a - b) < by, `${a} вместо ${b}`)
+
+  const same = await fit(video)
+  assert.deepEqual(same, [{ from: 0, to: 600, dubFrom: 0, dubTo: 600 }])
+
+  const [start] = await fit(at(video, 5, 600))
+  near(start.from, 5, 0.05)
+  near(start.dubFrom, 0, 0.05)
+
+  const pieces = await fit(
+    join(at(video, 0, 200), at(video, 220, 400), noise(10), at(video, 400, 600))
+  )
+  assert.equal(pieces.length, 3)
+  const [first, second, third] = pieces
+  near(first.to, 200, 3)
+  near(second.from, 220, 3)
+  near(second.dubFrom - second.from, -20, 0.05)
+  near(second.to, 400, 3)
+  near(third.dubFrom - third.from, -10, 0.05)
+
+  assert.equal(await fit(noise(600)), null)
 })

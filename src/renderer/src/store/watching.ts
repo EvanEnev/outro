@@ -1,8 +1,11 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { create } from 'zustand'
+import { getDubs, isKodik, kodikStream } from '@renderer/api/kodik'
 import { addTorrent, getFiles, streamUrl } from '@renderer/api/torrserver'
 import type { CardItem } from '@renderer/components/home/Top'
+import { toast } from '@renderer/components/ui/toast'
 import { detailsQuery } from '@renderer/hooks/useDetails'
+import i18n from '@renderer/i18n'
 import {
   chosenTracks,
   isTorrentLink,
@@ -26,17 +29,29 @@ import {
 import { saveEntry, seasonKey, setProgress, setTorrent, useLibrary } from '@renderer/store/library'
 import { useSettings } from '@renderer/store/settings'
 import { animeEpisode } from '@renderer/store/shikimoriSync'
+import type { DubProblem, DubProgress } from '../../../shared/files'
 import type { PlayResult } from '../../../shared/player'
+
+type OverProblem = DubProblem | 'no-dub' | 'over-failed'
+
+export class DubError extends Error {
+  readonly problem: OverProblem
+  constructor(problem: OverProblem) {
+    super(problem)
+    this.problem = problem
+  }
+}
 
 export interface Picking {
   episode?: EpisodeRef
   hash?: string
-  error?: Exclude<PlayResult, 'ok'> | 'torrserver'
+  error?: Exclude<PlayResult, 'ok'> | 'torrserver' | OverProblem
 }
 
 interface Watching {
   page: string | null
   opening: string | null
+  dubbing: DubProgress | null
   picking: Picking | null
   loading: { card: string; key: string; hash: string } | null
 }
@@ -44,6 +59,7 @@ interface Watching {
 export const useWatching = create<Watching>()(() => ({
   page: null,
   opening: null,
+  dubbing: null,
   picking: null,
   loading: null
 }))
@@ -53,14 +69,44 @@ export const titleOf = (item: CardItem, ep?: EpisodeRef): string =>
 
 type Media = Pick<WatchEntry, 'source' | 'audio' | 'subtitles'>
 
-const mediaOf = (item: CardItem, hash: string, file: TorrFile): Media => {
+export const mediaOf = (item: CardItem, hash: string, file: TorrFile): Media => {
   const { audio, subtitles } = chosenTracks(file, useLibrary.getState().voices[cardKey(item)])
   return {
-    source: streamUrl(hash, file),
+    source: plainStreamUrl(streamUrl(hash, file)),
     audio: audio && plainStreamUrl(streamUrl(hash, audio)),
     subtitles: subtitles && plainStreamUrl(streamUrl(hash, subtitles))
   }
 }
+
+/** A track with the Kodik dub that follows this very video */
+export async function dubOver(
+  item: CardItem,
+  name: string,
+  video: string,
+  episode: EpisodeRef | undefined,
+  onProgress: (progress: DubProgress) => void,
+  signal?: AbortSignal
+): Promise<string> {
+  onProgress({ stage: 'sound', share: 0 })
+  const dub = (await getDubs(item, episode)).find((d) => d.name === name)
+  if (!dub) throw new DubError('no-dub')
+  const stream = await kodikStream(dub.page)
+  signal?.throwIfAborted()
+  const id = crypto.randomUUID()
+  signal?.addEventListener('abort', () => void window.api.files.cancel(id))
+  const { track, problem } = await window.api.files.dub(
+    id,
+    { video, page: dub.page, stream, name: dub.team },
+    onProgress
+  )
+  signal?.throwIfAborted()
+  if (!track) throw new DubError(problem ?? 'over-failed')
+  return track
+}
+
+let dubbingNow: AbortController | undefined
+
+export const cancelDubbing = (): void => dubbingNow?.abort()
 
 const findFile = (
   files: TorrFile[],
@@ -75,7 +121,8 @@ function remembered(item: CardItem, episode?: EpisodeRef): { media?: Media; hash
   const { history, torrents } = useLibrary.getState()
   const entry = history[entryKey(item, episode)]
   return {
-    media: entry?.source ? entry : undefined,
+    // Episodes watched straight from Kodik keep its page, which no player can open
+    media: entry?.source && !isKodik(entry.source) ? entry : undefined,
     hash: torrents[seasonKey(item, episode?.season)] ?? torrents[cardKey(item)]
   }
 }
@@ -86,6 +133,7 @@ export interface Watcher {
   openTorrent: (hash: string, episode?: EpisodeRef) => Promise<void>
   openFile: (hash: string, file: TorrFile, episode?: EpisodeRef) => Promise<void>
   openLink: (link: string, episode?: EpisodeRef) => Promise<void>
+  listLink: (link: string, episode?: EpisodeRef) => Promise<void>
 }
 
 export function watcher(item: CardItem, seasons: Season[], anywhere = false): Watcher {
@@ -106,15 +154,35 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
 
   const play = async (media: Media, episode?: EpisodeRef): Promise<void> => {
     const source = plainStreamUrl(media.source)
-    const { audio, subtitles } = media
+    const { subtitles } = media
+    let { audio } = media
     const { history, voices } = useLibrary.getState()
     const hash = torrentOf(source)
+    const over = hash && voices[card]?.over
+    if (over) {
+      const controller = new AbortController()
+      const { signal } = controller
+      dubbingNow = controller
+      try {
+        const tell = (dubbing: DubProgress): void => useWatching.setState({ dubbing })
+        audio = await dubOver(item, over, source, episode, tell, signal)
+      } catch (e) {
+        if (signal.aborted) return load(undefined)
+        console.error(e)
+        const error = e instanceof DubError ? e.problem : 'over-failed'
+        if (!anywhere) return show({ episode, hash, error })
+        toast.add({ type: 'warning', title: i18n.t(`player.${error}`), timeout: 0 })
+      } finally {
+        useWatching.setState({ dubbing: null })
+      }
+      if (!anywhere && !here()) return
+    }
     const key = entryKey(item, episode)
     const saved = history[key]
     const last = lastEntry(history, item)
     const tracks = hash && last && torrentOf(last.source) === hash ? last.tracks : undefined
     const start = saved && !isFinished(saved) ? saved.position : 0
-    const intro = voices[card]?.intros ? undefined : animeEpisode(item, episode)
+    const intro = voices[card]?.intros || !episode ? undefined : animeEpisode(item, episode)
     load(hash, episode)
     const title = titleOf(item, episode)
     const result = await window.api.player.play({
@@ -128,7 +196,16 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     })
     if (result === 'ok' || result === 'stalled') {
       const duration = saved?.duration ?? 0
-      saveEntry({ item, episode, source, audio, subtitles, tracks, position: start, duration })
+      saveEntry({
+        item,
+        episode,
+        source,
+        audio: media.audio,
+        subtitles,
+        tracks,
+        position: start,
+        duration
+      })
       void intro?.then(
         (found) => found && window.api.player.skipIntros(key, found.anime, found.number),
         (e) => console.warn('AniSkip: серия не определилась', e)
@@ -150,7 +227,9 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
       load(undefined)
       show(picking)
     }
-    const single = files.length === 1 && !files[0].audio?.length && !files[0].subtitles?.length
+    const plain = files.length === 1 && !files[0].audio?.length && !files[0].subtitles?.length
+    // Anime can take a dub from Kodik, and it is chosen in the list
+    const single = plain && !item.anime
     if (!known && !single && files.length) return ask({ episode, hash })
     const file = findFile(files, seasons, episode)
     if (file) return playFile(hash, file, episode)
@@ -170,14 +249,17 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     }
   }
 
-  const openTorrent = (hash: string, episode?: EpisodeRef): Promise<void> =>
-    busy(episode, () => playTorrent(hash, episode))
+  const openTorrent = async (hash: string, episode?: EpisodeRef): Promise<void> =>
+    show({ episode, hash })
 
   const openFile = (hash: string, file: TorrFile, episode?: EpisodeRef): Promise<void> =>
     busy(episode, () => playFile(hash, file, episode))
 
   const openLink = (link: string, episode?: EpisodeRef): Promise<void> =>
     busy(episode, async () => playTorrent((await addTorrent(link, item)).hash, episode))
+
+  const listLink = (link: string, episode?: EpisodeRef): Promise<void> =>
+    busy(episode, async () => show({ episode, hash: (await addTorrent(link, item)).hash }))
 
   const open = (source: string, episode?: EpisodeRef): Promise<void> =>
     isTorrentLink(source)
@@ -191,7 +273,7 @@ export function watcher(item: CardItem, seasons: Season[], anywhere = false): Wa
     else show({ episode })
   }
 
-  return { watch, open, openTorrent, openFile, openLink }
+  return { watch, open, openTorrent, openFile, openLink, listLink }
 }
 
 interface UpNext {
@@ -218,6 +300,12 @@ async function preload({ item, seasons, episode }: UpNext): Promise<void> {
     source = file && plainStreamUrl(streamUrl(hash, file))
   }
   if (!source || !torrentOf(source)) return
+  const over = useLibrary.getState().voices[cardKey(item)]?.over
+  if (over) {
+    await dubOver(item, over, source, episode, () => {}).catch((e) =>
+      console.warn('Озвучка следующей серии не подготовилась заранее:', e)
+    )
+  }
   await window.api.fetch(source.replace(/&play$/, '&preload'), undefined, 120_000)
 }
 

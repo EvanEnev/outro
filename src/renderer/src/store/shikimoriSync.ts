@@ -105,16 +105,15 @@ async function linksOf(item: CardItem, data: ContentDetails, anime: Anime[]): Pr
 export async function animeEpisode(
   item: CardItem,
   episode?: EpisodeRef
-): Promise<{ anime: number; number: number } | undefined> {
+): Promise<{ anime: number; name: string; number: number } | undefined> {
   const { contentLanguage } = useSettings.getState()
-  if (!episode) return undefined
   const data = await client.fetchQuery(detailsQuery(item.type, item.id, contentLanguage))
   if (!data.japanese) return undefined
   const links = await linksOf(item, data, await client.fetchQuery(animeQuery(data)))
   const key = entryKey(item, episode)
   for (const { anime, episodes } of links) {
     const found = [...episodes].find(([, ref]) => entryKey(item, ref) === key)
-    if (found) return { anime: anime.id, number: found[0] }
+    if (found) return { anime: anime.id, name: anime.name, number: found[0] }
   }
   return undefined
 }

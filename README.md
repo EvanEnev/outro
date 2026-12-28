@@ -22,12 +22,13 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **Your player.** The app finds the players you have, remembers where you stopped, starts the next episode and can skip anime intros.
 - **What to watch.** Five questions and swipe cards that end with three options for tonight.
 - **Collections.** Themes from Christmas to cyberpunk, series by Netflix, HBO and other services, film series and cinematic universes, with search.
-- **Anime.** Charts from MyAnimeList and Shikimori with year and season filters.
+- **Anime.** Charts from MyAnimeList and Shikimori with year and season filters, torrent search on Nyaa.
 - **Your library.** Favorites, watch history and new episodes of the series you follow, stored on your computer.
 - **Sync.** Two-way with Shikimori and MyShows, import from and export to Letterboxd, your ratings and watchlist from Kinopoisk. Watched titles, ratings and lists are switched on separately.
 - **Ratings.** Kinopoisk and IMDb next to the TMDB score.
 - **Mirrors.** If TMDB does not open, its data and posters can come from mirrors.
-- **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr.
+- **Torrents.** Playback through your own TorrServer and search through your own Jackett, JacRed or Prowlarr. Any file, or the whole torrent, can be saved to your computer.
+- **Dubs over torrents.** Russian sound from Kodik is fitted to the video of the torrent: shifts, cuts and insertions are taken into account.
 
 <table>
 <tr><td width="50%"><img src="docs/en/home.webp" alt="Home page" width="100%"><br><p align="center">Continue where you stopped</p></td><td width="50%"><img src="docs/en/episodes.webp" alt="Episodes" width="100%"><br><p align="center">Episodes and progress</p></td></tr>
@@ -35,7 +36,7 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 </table>
 
 > [!NOTE]
-> The app hosts no content and ships with no tracker or indexer addresses. You choose the servers, and you are responsible for having the right to watch what you open.
+> The app hosts no content. For anime it searches Nyaa for torrents and Kodik for dubs (YummyAnime provides the list); you choose all other servers. You are responsible for having the right to watch what you open.
 
 ## Download
 
@@ -70,6 +71,8 @@ Any other player can be selected as a file in the settings.
 
 ## Known limitations
 
+- Dubs over torrents need [ffmpeg](https://ffmpeg.org/download.html), which the app does not include. Where the video is longer than the dub, there is silence.
+- Closing the app interrupts the files that are still being saved.
 - On macOS the app cannot install updates itself: the Update button downloads the new version, and you replace the old one.
 - Only mpv and IINA remember the track you picked in the player for the next episode.
 - Intro timings are not available for every episode. They come from the open [AniSkip](https://aniskip.com) database, which receives the anime number, the episode and its length.

@@ -1,4 +1,5 @@
 import { ipcMain, net } from 'electron'
+import { KODIK_URL, NYAA_URL, YUMMY_URL } from '../../shared/anime'
 import {
   KINOPOISK_API_URL,
   KINOPOISK_RATING_URL,
@@ -18,7 +19,10 @@ const SERVICES = [
   KINOPOISK_API_URL,
   KINOPOISK_RATING_URL,
   WIKIDATA_URL,
-  WIKIDATA_QUERY_URL
+  WIKIDATA_QUERY_URL,
+  NYAA_URL,
+  YUMMY_URL,
+  KODIK_URL
 ]
 
 function senderFor(url: string): typeof shikimoriFetch | undefined {
