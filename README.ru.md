@@ -12,7 +12,7 @@
 [![системы](https://img.shields.io/badge/%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D1%8B-Linux%20%7C%20Windows%20%7C%20macOS-facc15?style=flat-square&labelColor=1c1c1f&color=facc15)](https://github.com/EvanEnev/outro/releases)
 [![лицензия](https://img.shields.io/github/license/EvanEnev/outro?label=%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F&style=flat-square&labelColor=1c1c1f&color=facc15)](LICENSE)
 
-<img src="docs/ru/series.webp" alt="Страница сериала с кнопкой «Продолжить»" width="100%">
+<img src="docs/ru/home.webp" alt="Главная страница: можно продолжить сериал, фильм или аниме" width="100%">
 
 </div>
 
@@ -32,7 +32,8 @@
 - **Озвучка поверх раздачи.** Русский звук с Kodik сам подгоняется под видео из раздачи: учитываются сдвиги, вырезанные и вставленные куски.
 
 <table>
-<tr><td width="50%"><img src="docs/ru/home.webp" alt="Главная страница" width="100%"><br><p align="center">Продолжение с того же места</p></td><td width="50%"><img src="docs/ru/episodes.webp" alt="Серии" width="100%"><br><p align="center">Серии и прогресс</p></td></tr>
+<tr><td width="50%"><img src="docs/ru/movie.webp" alt="Страница фильма" width="100%"><br><p align="center">Фильм с того же места</p></td><td width="50%"><img src="docs/ru/episodes.webp" alt="Серии сериала" width="100%"><br><p align="center">Серии и прогресс</p></td></tr>
+<tr><td width="50%"><img src="docs/ru/movies.webp" alt="Каталог фильмов" width="100%"><br><p align="center">Фильмы по жанрам, рейтингу и годам</p></td><td width="50%"><img src="docs/ru/service.webp" alt="Сериалы HBO" width="100%"><br><p align="center">Сериалы HBO, Netflix и других сервисов</p></td></tr>
 <tr><td width="50%"><img src="docs/ru/anime.webp" alt="Топы аниме" width="100%"><br><p align="center">Топы аниме по сезонам и годам</p></td><td width="50%"><img src="docs/ru/cards.webp" alt="Карточки для выбора, что посмотреть" width="100%"><br><p align="center">Карточки, чтобы выбрать на вечер</p></td></tr>
 </table>
 

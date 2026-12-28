@@ -12,7 +12,7 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 [![platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-facc15?style=flat-square&labelColor=1c1c1f&color=facc15)](https://github.com/EvanEnev/outro/releases)
 [![license](https://img.shields.io/github/license/EvanEnev/outro?label=license&style=flat-square&labelColor=1c1c1f&color=facc15)](LICENSE)
 
-<img src="docs/en/series.webp" alt="Series page with the Continue button" width="100%">
+<img src="docs/en/home.webp" alt="Home page: continue a series, a movie or anime" width="100%">
 
 </div>
 
@@ -32,7 +32,8 @@ Browse movies, series and anime,<br>and watch them in the player you already use
 - **Dubs over torrents.** Russian sound from Kodik is fitted to the video of the torrent: shifts, cuts and insertions are taken into account.
 
 <table>
-<tr><td width="50%"><img src="docs/en/home.webp" alt="Home page" width="100%"><br><p align="center">Continue where you stopped</p></td><td width="50%"><img src="docs/en/episodes.webp" alt="Episodes" width="100%"><br><p align="center">Episodes and progress</p></td></tr>
+<tr><td width="50%"><img src="docs/en/movie.webp" alt="Movie page" width="100%"><br><p align="center">Movies from where you stopped</p></td><td width="50%"><img src="docs/en/episodes.webp" alt="Episodes of a series" width="100%"><br><p align="center">Episodes and progress</p></td></tr>
+<tr><td width="50%"><img src="docs/en/movies.webp" alt="Movie catalog" width="100%"><br><p align="center">Movies by genre, rating and year</p></td><td width="50%"><img src="docs/en/service.webp" alt="Series by HBO" width="100%"><br><p align="center">Series by HBO, Netflix and other services</p></td></tr>
 <tr><td width="50%"><img src="docs/en/anime.webp" alt="Anime charts" width="100%"><br><p align="center">Anime charts by season and year</p></td><td width="50%"><img src="docs/en/cards.webp" alt="Cards for choosing what to watch" width="100%"><br><p align="center">Cards for choosing something tonight</p></td></tr>
 </table>
 
