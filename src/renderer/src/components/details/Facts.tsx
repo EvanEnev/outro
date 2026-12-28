@@ -16,6 +16,7 @@ export default function Facts({
   const { kinopoisk, imdb } = useScores(data.wikidata)
   const facts = [
     data.releaseDate?.slice(0, 4),
+    data.ageRating,
     type === 'tv' &&
       t('details.seasons', { count: data.seasons.filter((s) => s.number > 0).length }),
     data.runtime &&

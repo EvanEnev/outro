@@ -58,6 +58,24 @@
   }
 }
 
+/* data-single buttons open only under keyboard focus: with a mouse the row must not move */
+@utility title-action {
+  interpolate-size: allow-keywords;
+  & > span {
+    overflow: hidden;
+    transition: inherit;
+  }
+  &[data-single='']:not(:focus-visible),
+  :has(> [data-single]:focus-visible) > &:not([data-single]) {
+    padding-inline: calc(var(--spacing) * 3.25);
+    & > span {
+      width: 0;
+      margin-left: calc(var(--spacing) * -1.5);
+      opacity: 0;
+    }
+  }
+}
+
 @utility animate-appear {
   animation: appear 0.3s ease-out;
 }

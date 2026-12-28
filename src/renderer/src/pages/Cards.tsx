@@ -271,11 +271,11 @@ function Evening({ liked }: { liked: CardItem[] }): React.JSX.Element {
       <div className="grid w-full grid-cols-3 gap-7">
         {liked.map((item) => (
           <div key={cardKey(item)} className="flex flex-col justify-between gap-3">
-            <ItemCard data={item} />
+            <ItemCard data={item} list={liked} />
             <Button
               className="h-11 text-base"
               nativeButton={false}
-              render={<Link to={`/${item.type}/${item.id}`} />}
+              render={<Link to={`/${item.type}/${item.id}`} state={{ list: liked }} />}
             >
               <IconPlayerPlayFilled />
               {t('details.watch')}

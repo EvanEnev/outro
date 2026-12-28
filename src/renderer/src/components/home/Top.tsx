@@ -94,6 +94,7 @@ export default function Top({
   const cards = items.map((item, i) => (
     <ItemCard
       data={item}
+      list={query.data}
       key={item ? cardKey(item) : i}
       watched={marks && !onRemove && item && watched.has(cardKey(item))}
       onRemove={onRemove}

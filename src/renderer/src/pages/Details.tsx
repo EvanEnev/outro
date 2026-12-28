@@ -9,6 +9,7 @@ import TmdbImage from '@renderer/components/global/TmdbImage'
 import About from '@renderer/components/details/About'
 import Cast from '@renderer/components/details/Cast'
 import Episodes from '@renderer/components/details/Episodes'
+import Neighbors from '@renderer/components/details/Neighbors'
 import Facts from '@renderer/components/details/Facts'
 import Parts from '@renderer/components/details/Parts'
 import Rating from '@renderer/components/details/Rating'
@@ -60,6 +61,7 @@ export interface ContentDetails {
   background: string | null
   description: string | null
   releaseDate: string | null
+  ageRating: string | null
   genres: string[]
   vote: {
     average: number
@@ -94,17 +96,27 @@ export interface Episode {
   airDate: string | null
 }
 
+const ACTION =
+  "title-action h-12 px-6 text-base duration-200 motion-reduce:transition-none [&_svg:not([class*='size-'])]:size-5"
+
 export default function Details({ type }: { type: CardItem['type'] }): React.JSX.Element {
   const { id } = useParams()
   const { data, isLoadingError, refetch } = useDetails(type, Number(id))
   const [waited] = useState(!data)
 
-  if (isLoadingError) return <LoadError onRetry={refetch} />
-  if (!data) return <Skeleton className="mx-12 h-80 max-w-2xl" />
   return (
-    <div className={waited ? 'animate-appear' : undefined}>
-      <Title key={`${type}-${id}`} type={type} data={data} />
-    </div>
+    <>
+      {isLoadingError ? (
+        <LoadError onRetry={refetch} />
+      ) : !data ? (
+        <Skeleton className="mx-12 h-80 max-w-2xl" />
+      ) : (
+        <div className={waited ? 'animate-appear' : undefined}>
+          <Title key={`${type}-${id}`} type={type} data={data} />
+        </div>
+      )}
+      <Neighbors type={type} id={Number(id)} />
+    </>
   )
 }
 
@@ -215,66 +227,64 @@ function Title({
           </Button>
           {dubbing ? (
             <Button
-              className="size-12"
+              className={ACTION}
+              size="lg"
               variant="secondary"
-              aria-label={t('kodik.cancel')}
+              data-single=""
               title={t('kodik.cancel')}
               onClick={cancelDubbing}
             >
-              <IconX className="size-5" />
+              <IconX />
+              <span>{t('kodik.cancel')}</span>
             </Button>
           ) : entry ? (
             <Button
-              className="size-12"
+              className={ACTION}
+              size="lg"
               variant="secondary"
               disabled={opening}
-              aria-label={t('player.other')}
-              title={t('player.other')}
               onClick={() => setPicking({ episode })}
             >
-              <IconReplace className="size-5" />
+              <IconReplace />
+              <span>{t('player.other')}</span>
             </Button>
           ) : null}
           <Button
-            className="h-12 px-6 text-base"
+            className={ACTION}
             size="lg"
             variant="secondary"
             aria-pressed={isFavorite}
             onClick={() => toggleFavorite(item)}
           >
             {isFavorite ? <IconBookmarkFilled /> : <IconBookmark />}
-            {t(isFavorite ? 'details.favorited' : 'details.favorite')}
+            <span>{t(isFavorite ? 'details.favorited' : 'details.favorite')}</span>
           </Button>
           {all.length ? (
             <Button
-              className={clearing ? 'h-12 px-6 text-base' : 'size-12'}
+              className={ACTION}
+              size="lg"
               variant="secondary"
+              data-single={clearing ? 'open' : ''}
               aria-pressed={watched}
-              aria-label={clearing ? undefined : t(watchedLabel)}
               title={clearing ? undefined : t(watchedLabel)}
               onClick={toggleWatched}
               onBlur={() => setAsked(false)}
             >
-              {clearing ? (
-                t('details.clear-watched')
-              ) : (
-                <IconCheck
-                  className={cn('size-5 transition-colors', watched && 'text-yellow-400')}
-                />
-              )}
+              <IconCheck className={cn('transition-colors', watched && 'text-yellow-400')} />
+              <span>{t(clearing ? 'details.clear-watched' : watchedLabel)}</span>
             </Button>
           ) : null}
           {last || ratings[cardKey(item)] ? <Rating item={item} /> : null}
           {data.trailer ? (
             <Button
-              className="h-12 px-6 text-base"
+              className={ACTION}
               size="lg"
               variant="secondary"
               nativeButton={false}
               render={<a href={data.trailer} target="_blank" rel="noreferrer" />}
             >
               <IconBrandYoutube />
-              {t('details.trailer')}
+              <span>{t('details.trailer')}</span>
             </Button>
           ) : null}
           {type === 'movie' ? (

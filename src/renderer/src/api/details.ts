@@ -2,6 +2,7 @@ import type { Cast, Images, ProductionCompany, ProductionCountry, Video } from '
 import tmdb from '@renderer/api/tmdb'
 import { ANIMATION, movieCard, tvCard } from '@renderer/api/cards'
 import { imageUrl } from '@renderer/api/images'
+import { ageRating } from '@renderer/lib/age'
 import { universeOf } from '@renderer/lib/collections'
 import { pickCrew, readableNames } from '@renderer/lib/crew'
 import { searchTitles } from '@renderer/lib/torrents'
@@ -62,7 +63,15 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
   const [res, images, english] = await Promise.all([
     tmdb.movies.details(
       id,
-      ['credits', 'videos', 'recommendations', 'translations', 'keywords', 'external_ids'],
+      [
+        'credits',
+        'videos',
+        'recommendations',
+        'translations',
+        'keywords',
+        'external_ids',
+        'release_dates'
+      ],
       contentLanguage
     ),
     tmdb.movies.images(id, { include_image_language: [language, 'en'] }),
@@ -83,6 +92,12 @@ export async function getMovie(id: number, contentLanguage: string): Promise<Con
     background: imageUrl(res.backdrop_path, 'original'),
     description: res.overview,
     releaseDate: res.release_date,
+    ageRating: ageRating(
+      res.release_dates.results.flatMap((r) =>
+        r.release_dates.map((d) => ({ country: r.iso_3166_1, rating: d.certification }))
+      ),
+      contentLanguage
+    ),
     genres: res.genres.map((g) => g.name),
     vote: {
       average: res.vote_average,
@@ -112,7 +127,15 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
   const [res, images, english] = await Promise.all([
     tmdb.tvShows.details(
       id,
-      ['credits', 'aggregate_credits', 'videos', 'recommendations', 'translations', 'external_ids'],
+      [
+        'credits',
+        'aggregate_credits',
+        'videos',
+        'recommendations',
+        'translations',
+        'external_ids',
+        'content_ratings'
+      ],
       contentLanguage
     ),
     tmdb.tvShows.images(id, { include_image_language: [language, 'en'] }),
@@ -146,6 +169,10 @@ export async function getTv(id: number, contentLanguage: string): Promise<Conten
     background: imageUrl(res.backdrop_path, 'original'),
     description: res.overview,
     releaseDate: res.first_air_date,
+    ageRating: ageRating(
+      res.content_ratings.results.map((r) => ({ country: r.iso_3166_1, rating: r.rating })),
+      contentLanguage
+    ),
     genres: res.genres.map((g) => g.name),
     vote: {
       average: res.vote_average,

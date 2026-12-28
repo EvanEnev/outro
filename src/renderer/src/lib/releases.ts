@@ -311,3 +311,20 @@ export function sortReleases(
       fit(b) - fit(a) || score(b) - score(a) || (sort ? b.size - a.size : b.seeders - a.seeders)
   )
 }
+
+/** Saved choices fill the untouched filters, unless they would hide the release that fits best */
+export function withPrefer(
+  releases: Release[],
+  filter: Filter,
+  prefer: Prefer,
+  wanted?: Wanted
+): Filter {
+  const [best] = sortReleases(filterReleases(releases, filter, wanted), prefer, wanted)
+  const { quality, voice } = prefer
+  return {
+    ...filter,
+    quality: filter.quality === undefined && best?.quality === quality ? quality : filter.quality,
+    voice:
+      filter.voice === undefined && voice && best?.voices.includes(voice) ? voice : filter.voice
+  }
+}

@@ -22,6 +22,7 @@ import {
   filterValues,
   qualityName,
   sortReleases,
+  withPrefer,
   type Filter,
   type Wanted
 } from '@renderer/lib/releases'
@@ -109,11 +110,16 @@ export default function Releases({
   if (!nyaa && !parserUrl) return <p className="text-muted-foreground">{t('parser.off')}</p>
 
   const wanted = data && season && filterReleases(data, { season }).length ? season : null
-  const filter = {
-    ...chosen,
-    season: chosen.season === undefined ? wanted : chosen.season,
-    voice: nyaa ? null : chosen.voice
-  }
+  const filter = withPrefer(
+    data ?? [],
+    {
+      ...chosen,
+      season: chosen.season === undefined ? wanted : chosen.season,
+      voice: nyaa ? null : chosen.voice
+    },
+    prefer,
+    episode
+  )
   const shown = data && sortReleases(filterReleases(data, filter, episode), prefer, episode)
 
   return (
@@ -173,7 +179,7 @@ export default function Releases({
             {type === 'tv' ? (
               <FilterSelect
                 all={t('release.any-season')}
-                value={filter.season}
+                value={filter.season ?? null}
                 values={filterValues(data, filter, 'season')}
                 label={(number) => t('details.season-number', { number })}
                 onChange={(value) => onFilter({ ...chosen, season: value })}
@@ -247,7 +253,10 @@ export default function Releases({
           ) : (
             <div className="flex flex-col items-start gap-3">
               <p className="text-muted-foreground">{t('release.none')}</p>
-              <Button variant="secondary" onClick={() => onFilter({ season: null })}>
+              <Button
+                variant="secondary"
+                onClick={() => onFilter({ season: null, quality: null, voice: null })}
+              >
                 {t('release.reset')}
               </Button>
             </div>

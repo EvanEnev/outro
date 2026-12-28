@@ -38,6 +38,7 @@ import {
 import { filtersFor, fits, insertAfter, optionsOf, rightLength } from './pick.ts'
 import { franchiseTitle, universeOf } from './collections.ts'
 import { ARROWS, nearest } from './spatial.ts'
+import { ageRating } from './age.ts'
 import { configFor } from '../../../shared/config.ts'
 import { align, RATE, soundOf } from '../../../main/services/align.ts'
 import { parseBiography } from './biography.ts'
@@ -64,7 +65,8 @@ import {
   parseReleases,
   parseTitle,
   fitOf,
-  sortReleases
+  sortReleases,
+  withPrefer
 } from './releases.ts'
 
 const film = (id) => ({ id, type: 'movie', title: `m${id}`, poster: null })
@@ -631,6 +633,34 @@ test('sortReleases: любимое сверху, мёртвые раздачи �
   assert.equal(order({ sort: 'size' }), 'bedca')
   assert.equal(order({ voice: 'AniLibria' }), 'cdabe')
   assert.equal(order({ voice: 'AniLibria', quality: 1080 }), 'dcbae')
+})
+
+test('withPrefer: сохранённый выбор виден в фильтрах, но не прячет нужную серию', () => {
+  const all = [
+    'A S2 [01-06 из 10] WEBRip 1080p | AniLibria',
+    'A S2 [01-05 из 10] WEBRip 720p | Дубляж'
+  ].map((title) => ({ ...parseTitle(title), title, seeders: 1, size: 1 }))
+  const wanted = (episode) => ({ season: 2, numbers: [episode] })
+  const prefer = { voice: 'dub', quality: 720 }
+
+  assert.deepEqual(withPrefer(all, {}, prefer, wanted(5)), prefer)
+  assert.equal(withPrefer(all, {}, prefer, wanted(6)).voice, undefined)
+  assert.equal(withPrefer(all, { voice: null }, prefer, wanted(5)).voice, null)
+  assert.equal(withPrefer([], {}, prefer).voice, undefined)
+})
+
+test('ageRating: своя страна, потом США, пустые и NR пропускаем', () => {
+  const all = [
+    { country: 'US', rating: 'NR' },
+    { country: 'US', rating: 'R' },
+    { country: 'RU', rating: '' },
+    { country: 'RU', rating: '18+' },
+    { country: 'DE', rating: '16' }
+  ]
+  assert.equal(ageRating(all, 'ru-RU'), '18+')
+  assert.equal(ageRating(all, 'de-DE'), '16+')
+  assert.equal(ageRating(all, 'fr-FR'), 'R')
+  assert.equal(ageRating([], 'ru-RU'), null)
 })
 
 test('mergeHistory: новее выигрывает, источник остаётся здешний', () => {

@@ -85,6 +85,8 @@
     "autoNext-hint": "When an episode ends, the next one opens by itself. It starts loading in advance, during the last minutes."
   },
   "details": {
+    "previous": "Previous: {{title}}",
+    "next": "Next: {{title}}",
     "watch": "Watch",
     "favorite": "Add to favorites",
     "runtime": "{{hours}} h {{minutes}} min",
@@ -104,7 +106,7 @@
     "not-aired": "Not aired yet",
     "watched": "Watched",
     "watched-all": "Whole series watched",
-    "clear-watched": "Clear marks on all episodes?",
+    "clear-watched": "Clear all marks?",
     "down": "Scroll down",
     "parts": "All parts in order",
     "rating": "My rating",

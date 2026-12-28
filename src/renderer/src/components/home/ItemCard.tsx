@@ -11,10 +11,12 @@ import { useLibrary } from '@renderer/store/library'
 
 export default function ItemCard({
   data,
+  list,
   watched = false,
   onRemove
 }: {
   data?: CardItem
+  list?: CardItem[]
   watched?: boolean
   onRemove?: (item: CardItem) => void
 }): React.JSX.Element {
@@ -34,6 +36,7 @@ export default function ItemCard({
     <div className="relative">
       <Link
         to={`/${data.type}/${data.id}`}
+        state={{ list }}
         className="group/card flex flex-col gap-0.5 text-sm whitespace-normal outline-none"
       >
         <div className="group-hover/card:ring-foreground group-focus-visible/card:ring-foreground bg-muted relative mb-2 aspect-2/3 overflow-hidden rounded-lg ring-2 ring-transparent transition-shadow">
